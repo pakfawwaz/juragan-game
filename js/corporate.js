@@ -29,34 +29,58 @@ function spinCheck(c,u){
   const why=spinReady(u); if(why) return `${BIZ[u.t].n} in ${REG[u.reg].n} is not successful enough to spin off yet. ${why}`;
   return null;
 }
-function spinOff(c,u,o){
-  const h=S.h, law=lawPT(h), b=BIZ[u.t];
-  const pre=spinCheck(c,u); if(pre) return pre;
+function spinOff(c,u,o){ return spinCore(c,[u],o,null); }
+// The units a regional division manages: those nearest to its office.
+const divUnits=(c,v)=>c.units.filter(u=>officeFor(c,u.reg).div===v);
+function divReady(us){
+  const ts=us.map(unitT12), n=Math.max(0,...ts.map(t=>t.n)), net=ts.reduce((s,t)=>s+t.net,0), cap=us.reduce((s,u)=>s+u.cap,0);
+  if(n<6) return `Its units have ${n} month${n===1?'':'s'} of results; a spin-off needs at least 6.`;
+  if(net<=0) return `Its units together lost ${rp(-net)} over the last ${n} months.`;
+  const ann=net*12/n; if(ann<0.1*cap) return `Its units earn about ${rp(ann)} a year together, ${pc(ann/cap,0)} of the ${rp(cap)} invested in them. A division spin-off needs at least 10%.`;
+  return null;
+}
+function divSpinCheck(c,v){
+  if(S.h<H_UU40) return `Spin-offs (pemisahan) only became possible under UU 40/2007, in force from 16 August 2007. Until then, found a subsidiary in the region and move the units into it one by one by inbreng.`;
+  if(c.form!=='PT') return `${coName(c)} is a ${c.form==='PTP'?'PT Perorangan':c.form}. Only a regular PT can spin off a division (UU 40/2007 Art. 135).`;
+  if(c.ipo) return `${coName(c)} is in registration for its IPO; its structure is frozen until it lists.`;
+  const us=divUnits(c,v); if(!us.length) return `${v.name} manages no business units, so there is nothing to spin off. Close it instead.`;
+  const why=divReady(us); if(why) return `${v.name} is not successful enough to spin off yet. ${why}`;
+  return null;
+}
+function divSpinOff(c,v,o){ return spinCore(c,divUnits(c,v),o,v); }
+function spinCore(c,us,o,v){
+  const h=S.h, law=lawPT(h), u=us[0], b=BIZ[u.t];
+  const pre=v?divSpinCheck(c,v):spinCheck(c,u); if(pre) return pre;
   const name=(o.name||'').trim(); if(!name) return 'Give the new subsidiary a name.';
   if(S.C.some(x=>x.name.toLowerCase()===name.toLowerCase())) return `You already have a company called ${name}. Pick another name.`;
-  const cashIn=Math.max(0,+o.cash||0), pct=clamp((+o.pct||1)/100,0.01,0.49), partner=o.partner||'F';
+  const cashIn=Math.max(0,+o.cash||0), pct=clamp((+o.pct||1)/100,0.01,0.49), partner=o.partner||'F', bk=us.reduce((s,x)=>s+x.book,0);
   if(partner===c.id) return `${coName(c)} is already the main shareholder. Pick a different second shareholder.`;
-  const fee=spinFee(h), total=(u.book+cashIn)/(1-pct), pcap=total*pct;
+  const fee=spinFee(h)+(v&&kjppNeed(bk)?kjppFee(h):0), total=(bk+cashIn)/(1-pct), pcap=total*pct;
   if(total<law.minPaid) return `Paid-up capital would be ${rp(total)}, below the ${rp(law.minPaid,true)} minimum under ${law.law}. Add working capital.`;
-  if(c.cash<cashIn+fee) return `Not enough capital in ${coName(c)}. The spin-off needs ${rp(cashIn+fee)} (working capital ${rp(cashIn)} plus notary, ministry and announcement fees ${rp(fee)}), but the account holds ${rp(c.cash)}.`;
+  if(c.cash<cashIn+fee) return `Not enough capital in ${coName(c)}. The spin-off needs ${rp(cashIn+fee)} (working capital ${rp(cashIn)} plus notary, ministry${v&&kjppNeed(bk)?', appraiser':''} and announcement fees ${rp(fee)}), but the account holds ${rp(c.cash)}.`;
   if(partner!=='F'){ const pa=acct(partner); if(!pa) return 'Choose the second shareholder.'; if(partner!=='P'&&pa.form!=='PT') return 'Only a regular PT can hold shares in another PT.'; if(pa.cash<pcap) return `${acctName(partner)} needs ${rp(pcap)} for its ${pc(pct,0)} stake and holds ${rp(pa.cash)}. Lower the share.`; }
   if(!o.dir) return 'Choose the Direktur Utama. A PT cannot be registered without a director (UU 40/2007 Art. 92).';
   if(!o.kom) return 'Choose a commissioner. A PT needs at least one (UU 40/2007 Art. 108).';
   if(o.dir==='P'&&o.kom==='P') return 'You cannot be both director and commissioner of the same PT. Pick someone else for one of the two seats.';
-  const tmp={id:'C'+S.nid,reg:c.reg,hired:[],level:sizeOf(total,0,h)};
-  const picks=[[o.dir,'dir'],[o.kom,'kom']].map(([k,r])=>pickBoard(tmp,k,r));
+  if(o.dir==='HEAD'&&!(v&&v.head)) return 'The division has no head to promote. Pick another director.';
+  const reg=v?v.reg:c.reg, tmp={id:'C'+S.nid,reg,hired:[],level:sizeOf(total,0,h)};
+  const head=v&&v.head, pick=(k,r)=>k==='HEAD'?{who:'X',role:r,src:head.src,name:head.name,bg:`Promoted from head of ${v.name}`,skill:head.skill,integ:head.integ,sal:head.sal,mkt:head.mkt??head.sal,since:h}:pickBoard(tmp,k,r);
+  const picks=[[o.dir,'dir'],[o.kom,'kom']].map(([k,r])=>pick(k,r));
   if(picks.some(p=>!p)) return 'That candidate is no longer available this month. Pick again.';
   const hf=picks.reduce((s,p)=>s+(p.fee||0),0);
   if(hf>=cashIn+pcap) return `The headhunter fees of ${rp(hf)} are more than the cash the new PT starts with (${rp(cashIn+pcap)}). Add working capital, or pick yourself or a relative.`;
-  c.cash-=cashIn+fee; book(c,'opex',fee); c.units.splice(c.units.indexOf(u),1);
+  c.cash-=cashIn+fee; book(c,'opex',fee); c.units=c.units.filter(x=>!us.includes(x));
+  if(v) c.divs=c.divs.filter(x=>x!==v);
   if(partner!=='F') acct(partner).cash-=pcap;
   const shares=Math.max(1,Math.round(total/1000)), own={[c.id]:Math.round(shares*(1-pct))}; own[partner]=shares-own[c.id];
-  const n=Object.assign(newAcct(),{id:nid('C'),name,form:'PT',parent:c.id,own,shares,paidIn:total,retained:0,dir:0,autoUMR:c.autoUMR,units:[u],mon:blankPL(),ytd:blankPL(),hist:[],taxDue:0,prevTurnover:null,founded:h,hired:[]});
-  n.reg=c.reg; n.depts=[]; n.divs=[]; n.pay={...(c.pay||PAY_DEF())}; n.mfees={}; n.outs={}; n.cash=cashIn+pcap-hf; n.rups={...c.rups};
+  const n=Object.assign(newAcct(),{id:nid('C'),name,form:'PT',parent:c.id,own,shares,paidIn:total,retained:0,dir:0,autoUMR:c.autoUMR,units:us,mon:blankPL(),ytd:blankPL(),hist:[],taxDue:0,prevTurnover:null,founded:h,hired:[]});
+  n.reg=reg; n.depts=[]; n.divs=[]; n.pay={...(c.pay||PAY_DEF())}; n.mfees={}; n.outs={}; n.cash=cashIn+pcap-hf; n.rups={...c.rups};
   n.board=picks.map(p=>{ const {fee:_f,key:_k,...x}=p; return {...x,id:nid('B')}; }); n.hired=picks.filter(p=>p.key).map(p=>p.key);
   { const d0=n.board.find(x=>x.role==='dir'); if(d0) d0.fn='ceo'; }
   S.C.push(n); S.sel.co=n.id; updateLevel(n,true);
-  logm(`${coName(c)} spun off ${b.n} in ${REG[u.reg].n} as ${coName(n)} (pemisahan, UU 40/2007 Art. 135). Paid-up capital ${rp(total)}: the unit at book value ${rp(u.book)}${cashIn?` plus ${rp(cashIn)} working capital`:''}, and ${rp(pcap)} from ${partner==='F'?'your family':partner==='P'?'you personally':coName(acct(partner))}. ${coName(c)} holds ${pc(1-pct,0)}, ${partner==='F'?'your family':partner==='P'?'you personally':coName(acct(partner))} ${pc(pct,0)}. ${n.board.map(x=>`${titleOf(n,x)}: ${x.who==='P'?'you':x.name}`).join(' · ')}. Fees ${rp(fee)}${hf?`, headhunter fees ${rp(hf)}`:''}.`,'good');
+  const pn=partner==='F'?'your family':partner==='P'?'you personally':coName(acct(partner)), brd=n.board.map(x=>`${titleOf(n,x)}: ${x.who==='P'?'you':x.name}`).join(' · ');
+  if(v) logm(`${coName(c)} spun off ${v.name} as ${coName(n)} (pemisahan, UU 40/2007 Art. 135), registered in ${REG[reg].n}. ${us.length} business unit${us.length>1?'s':''} (${us.map(x=>BIZ[x.t].n+' · '+REG[x.reg].n).join(', ')}) move${us.length>1?'':'s'} at book value ${rp(bk)}${cashIn?` with ${rp(cashIn)} working capital`:''}; ${pn} put${partner==='P'?'':'s'} in ${rp(pcap)}. ${coName(c)} holds ${pc(1-pct,0)}. ${brd}.${head&&o.dir!=='HEAD'?` ${head.name}, the former division head, ${o.kom==='HEAD'?'joins the board':'leaves the group'}.`:''} Fees ${rp(fee)}${hf?`, headhunter fees ${rp(hf)}`:''}.`,'good');
+  else logm(`${coName(c)} spun off ${b.n} in ${REG[u.reg].n} as ${coName(n)} (pemisahan, UU 40/2007 Art. 135). Paid-up capital ${rp(total)}: the unit at book value ${rp(u.book)}${cashIn?` plus ${rp(cashIn)} working capital`:''}, and ${rp(pcap)} from ${pn}. ${coName(c)} holds ${pc(1-pct,0)}, ${pn} ${pc(pct,0)}. ${brd}. Fees ${rp(fee)}${hf?`, headhunter fees ${rp(hf)}`:''}.`,'good');
   return n;
 }
 function inbrengTargets(c){ return S.C.filter(t=>t!==c&&(c.form==='PT'?(t.form==='PT'&&(t.own[c.id]||0)>0):((t.form==='PT'||t.form==='PTP')&&(t.own.P||0)>0))); }
@@ -600,3 +624,44 @@ function relocateModal(cid){
 }
 
 
+function spinDivModal(cid,vid){
+  const c=acct(cid), v=(c.divs||[]).find(x=>x.id===vid); if(!v) return;
+  if(err(divSpinCheck(c,v))) return;
+  const us=divUnits(c,v), bk=us.reduce((s,u)=>s+u.book,0), ts=us.map(unitT12), net=ts.reduce((s,t)=>s+t.net,0), nm=Math.max(...ts.map(t=>t.n)), law=lawPT(S.h);
+  const fee=spinFee(S.h)+(kjppNeed(bk)?kjppFee(S.h):0), area=v.name.replace(/^Divisi\s+/i,'');
+  const st={name:`${c.name} ${area}`.slice(0,40),cash:Math.round(us.reduce((s,u)=>s+u.cap,0)*0.1/1e6)*1e6,partner:'F',pct:1,dir:v.head?'HEAD':'',kom:''};
+  const partners=['F','P',...S.C.filter(x=>x.form==='PT'&&x!==c).map(x=>x.id)];
+  const draw=el=>{
+    const body=el.querySelector('#sd-body'), pct=clamp(st.pct/100,0.01,0.49), total=(bk+st.cash)/(1-pct), pcap=total*pct;
+    const tmp={id:'C'+S.nid,reg:v.reg,hired:[],level:sizeOf(total,0,S.h)}, dc=candidates(tmp,'dir'), kc=candidates(tmp,'kom');
+    const candOpt=(x,sel)=>`<option value="${x.key}" ${sel===x.key?'selected':''}>${x.src==='pro'?'Professional':'Family'} · ${esc(x.name)}, ${esc(x.bg.toLowerCase())} · skill ${x.skill} · ${refBand(x.integ)[0].toLowerCase()} · ${rp(x.sal)}/mo${x.fee?' + fee '+rp(x.fee):''}</option>`;
+    const headOpt=sel=>v.head?`<option value="HEAD" ${sel==='HEAD'?'selected':''}>${esc(v.head.name)}, head of ${esc(v.name)} · skill ${v.head.skill} · ${rp(v.head.sal)}/mo · no fee</option>`:'';
+    const pName=p=>p==='F'?'Your family':p==='P'?'You personally':coName(acct(p));
+    body.innerHTML=`<p class="note">${esc(v.name)} becomes its own PT, registered at the division office in ${esc(REG[v.reg].n)}. All ${us.length} unit${us.length>1?'s':''} it manages move at book value with their staff and stock, and the division office closes. Together they made ${rp(net)} over the last ${nm} months. ${esc(coName(c))} keeps control as the main shareholder; a second shareholder pays cash in for their stake.</p>
+      <div class="tbl-wrap"><table><thead><tr><th>Unit</th><th class="n">Book value</th><th class="n">Net, last 12 mo</th></tr></thead><tbody>${us.map((u,i)=>`<tr><td>${esc(BIZ[u.t].n)} · ${esc(REG[u.reg].n)}</td><td class="n">${rp(u.book)}</td><td class="n ${cls(ts[i].net)}">${rp(ts[i].net)}</td></tr>`).join('')}</tbody></table></div>
+      <label class="f">Name of the new PT<input type="text" id="sd-name" maxlength="40" value="${esc(st.name)}"></label>
+      <label class="f">Working capital from ${esc(coName(c))}<input type="number" id="sd-cash" min="0" step="1000000" value="${st.cash}"></label>
+      <div class="eyebrow">Shareholders</div>
+      <div class="fields">
+        <label class="f">Second shareholder<select id="sd-partner">${partners.map(p=>`<option value="${p}" ${p===st.partner?'selected':''}>${esc(pName(p))}${p==='F'?'':' · account '+rp(acct(p).cash)}</option>`).join('')}</select></label>
+        <label class="f">Their share (%)<input type="number" id="sd-pct" min="1" max="49" value="${st.pct}"></label>
+      </div>
+      <div class="eyebrow">Direksi & dewan komisaris</div>
+      <label class="f">Direktur Utama<select id="sd-dir"><option value="">Choose…</option>${headOpt(st.dir)}<option value="P" ${st.dir==='P'?'selected':''}>Me, ${esc(S.name)}</option>${dc.map(x=>candOpt(x,st.dir)).join('')}</select></label>
+      <label class="f">Komisaris<select id="sd-kom"><option value="">Choose…</option><option value="P" ${st.kom==='P'?'selected':''}>Me, ${esc(S.name)}</option><option value="MOM" ${st.kom==='MOM'?'selected':''}>${esc(momName(tmp.id))}, your mother · skill 40 · unpaid</option>${kc.map(x=>candOpt(x,st.kom)).join('')}</select></label>
+      <p class="note">The division head already knows these units and can move up to Direktur Utama without a headhunter fee. One person cannot hold both seats. With ${rp(total)} of capital the new PT starts as a Usaha ${LEVELS[tmp.level].n}.</p>
+      <div class="rows">
+        <div class="row"><span class="k">Units at book value</span><span class="v">${rp(bk)}</span></div>
+        <div class="row"><span class="k">Paid-up capital</span><span class="v">${rp(total)}</span></div>
+        <div class="row"><span class="k">${esc(coName(c))} / ${esc(pName(st.partner))}</span><span class="v">${pc(1-pct,0)} / ${pc(pct,0)} · they pay ${rp(pcap)}</span></div>
+        <div class="row"><span class="k">Notary, ministry${kjppNeed(bk)?', KJPP appraiser':''} and announcement fees</span><span class="v">${rp(fee)}</span></div>
+        <div class="row"><span class="k">Minimum paid-up capital</span><span class="v">${law.minPaid?rp(law.minPaid,true):'Set by founders'}</span></div>
+        <div class="row"><span class="k">${esc(coName(c))} account</span><span class="v">${rp(c.cash)}</span></div>
+      </div>
+      <div class="btns"><button class="btn pri" id="sd-go">Spin off ${esc(v.name)}</button><button class="btn" data-act="close">Cancel</button></div>`;
+    const keep=()=>{ st.name=body.querySelector('#sd-name').value; st.cash=+body.querySelector('#sd-cash').value||0; st.partner=body.querySelector('#sd-partner').value; st.pct=+body.querySelector('#sd-pct').value||1; st.dir=body.querySelector('#sd-dir').value; st.kom=body.querySelector('#sd-kom').value; };
+    ['#sd-cash','#sd-partner','#sd-pct'].forEach(q=>body.querySelector(q).addEventListener('change',()=>{ keep(); draw(el); }));
+    body.querySelector('#sd-go').onclick=()=>{ keep(); if(err(divSpinOff(c,v,st))) return; closeModal(); S.tab='biz'; render(); };
+  };
+  openModal(`Spin off · ${v.name}`,'<div id="sd-body" style="display:flex;flex-direction:column;gap:12px"></div>',draw);
+}

@@ -1,6 +1,8 @@
 # Juragan
 
-A browser strategy game about building an Indonesian business group between 2005 and 2024: found a UD, CV or PT, open businesses in more than 500 regencies, set up teams, pay dividends through the RUPS, spin off and merge companies, take your best PT public and play the IDX.
+A browser strategy game about building an Indonesian business group between 2000 and 2024: found a UD, CV or PT, open businesses in more than 500 regencies, set up teams and regional divisions, pay dividends through the RUPS, spin off units or whole divisions, merge companies, take your best PT public and play the IDX.
+
+You can start in 2000, 2003, 2005, 2008, 2010, 2013, 2016 or 2020. Games starting before 2005 use monthly IHSG, BI rate, exchange-rate and minimum-wage history from 2000; stock prices before 2005 are back-filled from the index.
 
 ## Run locally
 

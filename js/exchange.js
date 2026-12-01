@@ -13,12 +13,15 @@ const pubPct=c=>(c.own.PUB||0)/c.shares;
 function shareVal(c){ return c.tbk?c.tbk.px:Math.max(100,equity(c)/c.shares); }
 
 function exchangeInit(){
-  if(!S.xch){ S.xch={seen:{},subs:[]}; const k=keyH(S.h); for(const s of Object.keys(STK)){ const st=STK[s]; if(st.ipo&&!st.co&&st.ipo<=k) S.xch.seen[s]=1; } }
+  if(!S.xch) S.xch={seen:{},subs:[]};
+  { const k=keyH(S.h); for(const s of Object.keys(STK)){ const st=STK[s]; if(st.ipo&&!st.co&&st.ipo<=k) S.xch.seen[s]=1; } }
   S.sel.mtab=S.sel.mtab||'q'; S.sel.mf=S.sel.mf||{f:'all',sec:'',sort:'s',dir:1}; S.sel.ot=S.sel.ot||'mkt';
   syncTbk();
 }
 // Listed companies of the player live in the same tables as the historical stocks.
 function syncTbk(){
+  // Saves from before the 2000 start count trading days from 31 Dec 2004.
+  if(S&&S.tdv!==2){ for(const c of S.C||[]) if(c.tbk) c.tbk.i0+=TD_SHIFT; S.tdv=2; }
   for(const s of Object.keys(STK)) if(STK[s].co) delete STK[s];
   if(S&&MK) for(const c of S.C) if(c.tbk) regTbk(c);
   SYMS=Object.keys(STK).sort();
@@ -289,7 +292,7 @@ function symStats(sym){
   const c=st&&st.co?acct(st.co):null;
   if(c){ const m=mcap(c), e=earnA(c), eq=equity(c), r=quote(sym,S.h)/c.tbk.ipoPx-1;
     out+=t('Market value',rp(m))+t('P/E · P/BV',(e>0?dec(m/e)+'×':'loss')+' · '+(eq>0?dec(m/eq)+'×':'—'))+t('Public float',pc(pubPct(c),1))+t('Since IPO at '+NF.format(c.tbk.ipoPx),sgn(r,v=>pc(v,1)),cls(r)); }
-  else if(st){ out+=t('Dividend yield',st.y?pc(st.y,1):'none')+t('Beta to IHSG',dec(st.b))+(st.ipx&&st.ipo>20041231?t('Since IPO at '+NF.format(st.ipx),sgn(quote(sym,S.h)/st.ipx-1,v=>pc(v,1)),cls(quote(sym,S.h)-st.ipx)):''); }
+  else if(st){ out+=t('Dividend yield',st.y?pc(st.y,1):'none')+t('Beta to IHSG',dec(st.b))+(st.ipx&&st.ipo>TD[0]?t('Since IPO at '+NF.format(st.ipx),sgn(quote(sym,S.h)/st.ipx-1,v=>pc(v,1)),cls(quote(sym,S.h)-st.ipx)):''); }
   return out;
 }
 function tickerTable(){

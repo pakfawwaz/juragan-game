@@ -316,7 +316,7 @@ function lawTables(){
     ${r('Setup cost UD / CV / PT',[ 'UD','CV','PT'].map(f=>rp(formFee(f,h))).join(' / ')+(h>=H_PTP?' / PT Perorangan Rp 50.000':''))}
   </div><p class="note">${esc(pt.note)}</p></div>
   <div><h3>Tax</h3><div class="rows">
-    ${r('Corporate income tax',y<=2008?'10% / 15% / 30% brackets (UU 17/2000)':pc(citRate(y),0)+' · 50% off for turnover ≤ Rp 4,8 M (Art. 31E)')}
+    ${r('Corporate income tax',y<=2000?'10% / 15% / 30% brackets (UU 10/1994)':y<=2008?'10% / 15% / 30% brackets (UU 17/2000)':pc(citRate(y),0)+' · 50% off for turnover ≤ Rp 4,8 M (Art. 31E)')}
     ${r('UMKM final tax (new PT)',umkmRegime(reg0,y,d.getUTCMonth()).label)}
     ${r('Personal income tax',pitBrackets(y).map(([c,rt])=>pc(rt,0)+(isFinite(c)?' ≤ '+rp(c):'')).join(' · '))}
     ${r('PTKP (single, per year)',rp(ptkp(y),true))}
@@ -520,7 +520,7 @@ function menuModal(){
 /* ---------- Setup screen */
 function renderSetup(){
   const st={year:2005,cap:500e6,living:true,home:'3171',name:'Juragan'};
-  const years=[[2005,'Post-crisis recovery, fuel hike looming'],[2008,'Right before the global crash'],[2010,'Commodity boom'],[2013,'Taper tantrum year'],[2016,'Tax amnesty, low rates'],[2020,'COVID-19 shock']];
+  const years=[[2000,'After the 1998 crisis: SBI above 11%, IHSG near 600'],[2003,'Rates falling, the market about to boom'],[2005,'Post-crisis recovery, fuel hike looming'],[2008,'Right before the global crash'],[2010,'Commodity boom'],[2013,'Taper tantrum year'],[2016,'Tax amnesty, low rates'],[2020,'COVID-19 shock']];
   const caps=[[100e6,'Warung money'],[500e6,'Family savings'],[2e9,'Sold the family land'],[10e9,'Old money']];
   const draw=()=>{
     const r=REG[st.home], h0=hOf(st.year,0,3);
@@ -537,7 +537,7 @@ function renderSetup(){
       <label class="check"><input type="checkbox" id="su-liv" ${st.living?'checked':''}> Pay my own living costs (about ${rp(1.5e6*cpi(h0)*(0.55+0.45*umr(st.home,h0)/umr('3171',h0)))} a month in ${esc(r.n)}, rising with inflation)</label>
       <div class="callout">The capital is family money, so there is no one to repay. Grow it into a group of companies, spin off the units that do well, move assets between companies by inbreng and merge what belongs together. When you retire, or history runs out on 31 December 2024, the game tallies your net worth against what the money would have earned in a deposito.</div>
       <div class="btns"><button class="btn pri" id="su-go" style="padding:11px 22px;font-size:1rem">Begin on 3 January ${st.year}</button></div>
-      <p class="note">Market data is an approximate reconstruction of IHSG and 45 well-known IDX stocks (2005–2024). Later listings open on their IPO dates and can be subscribed to beforehand, and your own companies can join them on the board. Macro series, minimum wages, commodity prices and company law follow the official history but are simplified for play.</p>
+      <p class="note">Market data is an approximate reconstruction of IHSG and 45 well-known IDX stocks (2000–2024; before 2005 the stocks are back-filled from the index). Later listings open on their IPO dates and can be subscribed to beforehand, and your own companies can join them on the board. Macro series, minimum wages, commodity prices and company law follow the official history but are simplified for play.</p>
     </div>`;
     const keep=()=>{ st.name=app.querySelector('#su-name').value; };
     app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{ keep(); st.year=+b.dataset.y; draw(); });
@@ -595,6 +595,7 @@ const ACT={
       logm(`${coName(c)} dismissed ${b.name} as ${t}${sev?` with ${rp(sev)} severance`:''}.`); render(); }); },
   retire:()=>askConfirm('Retire now? The game ends today and you see the final tally of your net worth.','Retire',()=>{ endGame(`You retired on ${fdate(S.h)}.`); render(); }),
   spin:d=>spinModal(d.id,d.u),
+  spindiv:d=>spinDivModal(d.id,d.v),
   inb:d=>inbrengModal(d.id,d.u),
   merge:d=>mergeModal(d.id),
   rups:d=>rupsModal(d.id),

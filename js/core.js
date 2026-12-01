@@ -2,7 +2,7 @@
 /* ============================================================
    JURAGAN · Indonesian business strategy sim
    1 real second = 1 game hour (at 1×). Data: approximate
-   reconstructions of Indonesian macro & IDX history 2005–2024.
+   reconstructions of Indonesian macro & IDX history 2000–2024.
    ============================================================ */
 
 // ---------- formatting

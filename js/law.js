@@ -20,14 +20,15 @@ function formFee(form,h){ if(form==='PTP') return 50000; return Math.round(FORMS
 function citRate(y){ return y<=2008?null : y===2009?0.28 : y<2020?0.25 : 0.22; }
 function cit(y,taxable,annualRev){
   if(taxable<=0) return 0;
-  if(y<=2008){ let t=Math.min(taxable,50e6)*0.10; if(taxable>50e6) t+=Math.min(taxable-50e6,50e6)*0.15; if(taxable>100e6) t+=(taxable-100e6)*0.30; return t; }
+  if(y<=2008){ const c1=y<=2000?25e6:50e6; let t=Math.min(taxable,c1)*0.10; if(taxable>c1) t+=Math.min(taxable-c1,c1)*0.15; if(taxable>2*c1) t+=(taxable-2*c1)*0.30; return t; } // UU 10/1994 until 2000, UU 17/2000 from 2001
   const r=citRate(y);
   if(annualRev<=4.8e9) return taxable*r*0.5;
   if(annualRev<=50e9){ const f=4.8e9/annualRev; return taxable*f*r*0.5+taxable*(1-f)*r; }
   return taxable*r;
 }
-function ptkp(y){ return y<=2005?12e6 : y<=2008?13.2e6 : y<=2012?15.84e6 : y<=2014?24.3e6 : y===2015?36e6 : 54e6; }
+function ptkp(y){ return y<=2000?1.728e6 : y<=2004?2.88e6 : y<=2005?12e6 : y<=2008?13.2e6 : y<=2012?15.84e6 : y<=2014?24.3e6 : y===2015?36e6 : 54e6; }
 function pitBrackets(y){
+  if(y<=2000) return [[25e6,.10],[50e6,.15],[Infinity,.30]];
   if(y<=2008) return [[25e6,.05],[50e6,.10],[100e6,.15],[200e6,.25],[Infinity,.35]];
   if(y<=2021) return [[50e6,.05],[250e6,.15],[500e6,.25],[Infinity,.30]];
   return [[60e6,.05],[250e6,.15],[500e6,.25],[5e9,.30],[Infinity,.35]];

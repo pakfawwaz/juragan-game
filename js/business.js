@@ -57,7 +57,7 @@ const BIZ={
     lv:[{l:'SPBU Mini (modular)',setup:400e6,staff:4,rev:15e6,opex:4e6},{l:'SPBU, 4 dispensers',setup:3e9,staff:14,rev:70e6,opex:15e6},{l:'SPBU with minimarket',setup:6e9,staff:28,rev:150e6,opex:30e6}]},
   konsultan_ti:{n:'Konsultan TI',kind:'retail',where:'any',tier:1,wage:3.5,open:[8,18],margin:0.65,blurb:'Software development and IT services for companies and government. Expensive people, rich margins, wants a big-city client base. Can serve your group as its IT vendor.',
     lv:[{l:'Studio, 3 developers',setup:60e6,staff:3,rev:0.9e6,opex:1.5e6},{l:'Software house, 12',setup:400e6,staff:12,rev:4e6,opex:6e6},{l:'IT consultancy, 50',setup:2.5e9,staff:50,rev:18e6,opex:25e6}]},
-  alihdaya:{n:'Alih Daya (Outsourcing)',kind:'retail',where:'any',tier:1,open:[8,17],margin:0.2,blurb:'Places security guards, cleaners, drivers and admin staff with client companies. Can also serve your own group as its outsourcing vendor.',
+  alihdaya:{n:'Alih Daya (Outsourcing)',kind:'retail',where:'any',tier:1,from:20030325,fromWhy:'UU 13/2003 on Manpower, which sets the rules for outsourcing, takes effect in March 2003',open:[8,17],margin:0.2,blurb:'Places security guards, cleaners, drivers and admin staff with client companies. Can also serve your own group as its outsourcing vendor.',
     lv:[{l:'Agency, 30 placed',setup:50e6,staff:2,rev:1.2e6,opex:1e6},{l:'Agency, 150 placed',setup:300e6,staff:8,rev:6e6,opex:4e6},{l:'National firm, 800 placed',setup:2e9,staff:30,rev:30e6,opex:18e6}]},
   bpr:{n:'BPR (Bank Perkreditan Rakyat)',kind:'retail',where:'any',tier:2,pt:true,ptWhy:'UU 7/1992 on Banking',depr:0.15,wage:2,open:[8,16],margin:0.45,blurb:'A rural bank lending to traders and farmers. Steady interest income, but bad loans come in waves. Strong finance and risk teams keep them down.',
     lv:[{l:'BPR, 1 office',setup:5e9,staff:12,rev:8e6,opex:25e6},{l:'BPR, 4 branches',setup:15e9,staff:35,rev:26e6,opex:70e6},{l:'BPR network, 15 branches',setup:60e9,staff:120,rev:110e6,opex:280e6}]},
@@ -68,14 +68,14 @@ const BIZ={
   gas:{n:'Lapangan Gas',kind:'cycle',where:'spec',tier:2,wage:2,cycle:30,usd:'gas',take:0.5,unit:'MMBTU',vol:0.04,fail:0.03,prod:'natural gas',blurb:'A gas field selling to PLN, fertiliser plants and industry on long contracts. Steadier than oil.',
     lv:[{l:'Small field',setup:40e9,staff:40,input:1.5e9,yield:150000,opex:300e6},{l:'Field with processing plant',setup:180e9,staff:150,input:6.5e9,yield:650000,opex:1.2e9},{l:'Large block share',setup:800e9,staff:500,input:30e9,yield:3000000,opex:5e9}]},
 };
-// Nominal price index vs 2005 for world-priced crops (approximate farm-gate levels).
+// Nominal price index vs 2005 for world-priced crops (approximate farm-gate levels, 2000–2024).
 const HISTP={
-  sawit:{2005:1,2006:1.1,2007:1.9,2008:2.0,2009:1.5,2010:2.0,2011:2.3,2012:2.1,2013:2.0,2014:2.2,2015:1.7,2016:2.1,2017:2.2,2018:1.8,2019:1.8,2020:2.4,2021:3.6,2022:3.4,2023:3.3,2024:3.8},
-  karet:{2005:1,2006:1.4,2007:1.4,2008:1.3,2009:1.0,2010:1.6,2011:1.9,2012:1.3,2013:1.1,2014:0.8,2015:0.65,2016:0.7,2017:0.8,2018:0.6,2019:0.65,2020:0.7,2021:0.85,2022:0.75,2023:0.7,2024:0.85},
-  kopi:{2005:1,2006:1.2,2007:1.35,2008:1.4,2009:1.3,2010:1.5,2011:2.0,2012:1.9,2013:1.7,2014:1.9,2015:1.9,2016:2.0,2017:2.1,2018:2.0,2019:2.0,2020:2.0,2021:2.3,2022:2.7,2023:3.0,2024:4.2},
-  kakao:{2005:1,2006:1,2007:1.2,2008:1.6,2009:1.9,2010:2.1,2011:1.9,2012:1.8,2013:2.0,2014:3.0,2015:3.3,2016:3.3,2017:2.5,2018:2.5,2019:2.6,2020:2.7,2021:2.7,2022:2.8,2023:3.4,2024:8.0},
+  sawit:{2000:0.6,2001:0.55,2002:0.85,2003:0.95,2004:1.05,2005:1,2006:1.1,2007:1.9,2008:2.0,2009:1.5,2010:2.0,2011:2.3,2012:2.1,2013:2.0,2014:2.2,2015:1.7,2016:2.1,2017:2.2,2018:1.8,2019:1.8,2020:2.4,2021:3.6,2022:3.4,2023:3.3,2024:3.8},
+  karet:{2000:0.45,2001:0.4,2002:0.55,2003:0.75,2004:0.9,2005:1,2006:1.4,2007:1.4,2008:1.3,2009:1.0,2010:1.6,2011:1.9,2012:1.3,2013:1.1,2014:0.8,2015:0.65,2016:0.7,2017:0.8,2018:0.6,2019:0.65,2020:0.7,2021:0.85,2022:0.75,2023:0.7,2024:0.85},
+  kopi:{2000:0.95,2001:0.55,2002:0.55,2003:0.65,2004:0.7,2005:1,2006:1.2,2007:1.35,2008:1.4,2009:1.3,2010:1.5,2011:2.0,2012:1.9,2013:1.7,2014:1.9,2015:1.9,2016:2.0,2017:2.1,2018:2.0,2019:2.0,2020:2.0,2021:2.3,2022:2.7,2023:3.0,2024:4.2},
+  kakao:{2000:0.6,2001:0.8,2002:1.15,2003:1.15,2004:1.0,2005:1,2006:1,2007:1.2,2008:1.6,2009:1.9,2010:2.1,2011:1.9,2012:1.8,2013:2.0,2014:3.0,2015:3.3,2016:3.3,2017:2.5,2018:2.5,2019:2.6,2020:2.7,2021:2.7,2022:2.8,2023:3.4,2024:8.0},
 };
-function histIdx(t,h){ const T=HISTP[t], yf=clamp(yfrac(h)-0.5,2005,2024), y=Math.floor(yf), f=yf-y; return T[y]+(T[Math.min(2024,y+1)]-T[y])*f; }
+function histIdx(t,h){ const T=HISTP[t], yf=clamp(yfrac(h)-0.5,2000,2024), y=Math.floor(yf), f=yf-y; return T[y]+(T[Math.min(2024,y+1)]-T[y])*f; }
 const landAdj = reg => 0.6+0.4*REG[reg].land;
 function commodityPrice(t,h){
   const b=BIZ[t], m=dOf(h).getUTCMonth(), k=keyH(h);
@@ -88,7 +88,9 @@ function commodityPrice(t,h){
 function covidRetail(h){ const k=keyH(h); return (k>=20200315&&k<=20200531)?0.7 : (k>20200531&&k<=20201231)?0.85 : (k>=20210703&&k<=20210831)?0.8 : 1; }
 function shockF(t,reg,h){
   if(t==='wisata'){ const k=keyH(h); if(k>=20200315&&k<=20201231) return 0.25; if(k>=20210101&&k<=20211231) return 0.45; if(k>=20220101&&k<=20220630) return 0.75;
-    if(REG[reg].prov==='Bali'&&k>=20051001&&k<=20060430) return 0.6; return 1; }
+    if(REG[reg].prov==='Bali'&&k>=20051001&&k<=20060430) return 0.6; if(REG[reg].prov==='Bali'&&k>=20021012&&k<=20030630) return 0.45;
+    if(k>=20030401&&k<=20030630) return 0.85; return 1; } // SARS spring 2003
+  if(REG[reg].prov==='Aceh'){ const k=keyH(h); if(k>=20041226&&k<=20050331) return 0.4; if(k>20050331&&k<=20051231) return 0.75; } // tsunami
   if(t==='logistik') return 1;
   return covidRetail(h);
 }
@@ -103,11 +105,11 @@ function allowed(t,reg){ const w=BIZ[t].where; return w==='any'||isSpec(t,reg)||
 function whyNot(t){ const w=BIZ[t].where; return w==='rural'?'Needs farmland: not in metro cities':'Only where the resource is: a regional specialty'; }
 // World prices in US dollars for the extractive businesses (annual averages, approximate).
 const USDP={
-  batubara:{2005:36,2006:36,2007:45,2008:80,2009:55,2010:70,2011:85,2012:72,2013:60,2014:55,2015:45,2016:45,2017:60,2018:65,2019:50,2020:40,2021:85,2022:180,2023:110,2024:85},
-  minyak:{2005:54,2006:64,2007:70,2008:97,2009:61,2010:79,2011:111,2012:113,2013:106,2014:96,2015:50,2016:40,2017:51,2018:67,2019:62,2020:40,2021:68,2022:97,2023:78,2024:78},
-  gas:{2005:3,2006:3.5,2007:4,2008:5.5,2009:4.5,2010:5,2011:6,2012:7,2013:8,2014:8.5,2015:7,2016:6,2017:6.5,2018:7,2019:7,2020:6,2021:6,2022:7,2023:7,2024:7},
+  batubara:{2000:25,2001:30,2002:26,2003:27,2004:42,2005:36,2006:36,2007:45,2008:80,2009:55,2010:70,2011:85,2012:72,2013:60,2014:55,2015:45,2016:45,2017:60,2018:65,2019:50,2020:40,2021:85,2022:180,2023:110,2024:85},
+  minyak:{2000:28,2001:24,2002:25,2003:29,2004:38,2005:54,2006:64,2007:70,2008:97,2009:61,2010:79,2011:111,2012:113,2013:106,2014:96,2015:50,2016:40,2017:51,2018:67,2019:62,2020:40,2021:68,2022:97,2023:78,2024:78},
+  gas:{2000:2.5,2001:2.5,2002:2.5,2003:2.8,2004:3,2005:3,2006:3.5,2007:4,2008:5.5,2009:4.5,2010:5,2011:6,2012:7,2013:8,2014:8.5,2015:7,2016:6,2017:6.5,2018:7,2019:7,2020:6,2021:6,2022:7,2023:7,2024:7},
 };
-function tblAt(T,h){ const yf=clamp(yfrac(h)-0.5,2005,2024), y=Math.floor(yf), f=yf-y; return T[y]+(T[Math.min(2024,y+1)]-T[y])*f; }
+function tblAt(T,h){ const yf=clamp(yfrac(h)-0.5,2000,2024), y=Math.floor(yf), f=yf-y; return T[y]+(T[Math.min(2024,y+1)]-T[y])*f; }
 const uWage=(u,h)=>umr(u.reg,h)*(BIZ[u.t].wage||1);
 const unitOf=b=>b.unit||'kg';
 // How well a shop or service sells in a regency: every regency can host it, the local market decides how well.

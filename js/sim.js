@@ -24,6 +24,7 @@ function newGame(o){
   recordNW();
 }
 function migrate(){
+  S.news=NEWS.filter(n=>n[0]<=keyH(S.h)).length; // the news list grew and was sorted: re-find our place by date
   if(S.life){ delete S.life; if(S.tab==='life') S.tab='home'; }
   for(const a of [S.P,...S.C]){ if(a.sav) a.cash+=a.sav; delete a.sav; a.bonds=a.bonds||[]; }
   const mapR=r=>REG[r]?r:(OLD_REG[r]||'3171'); S.home=mapR(S.home||'3171');

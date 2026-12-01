@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- Historical news (dated) */
 const NEWS=[
+[20000103,'Indonesia starts 2000 still recovering from the 1998 crisis. IBRA (BPPN) holds the recapitalised banks and the assets of their old owners.'],  [20001001,'Fuel prices rise about 12% as subsidies are trimmed.'],  [20010101,'Regional autonomy (UU 22/1999) begins: regencies take over most public services and their own business permits.'],  [20010101,'UU 17/2000 on income tax takes effect: personal brackets from 5% to 35%, companies 10% / 15% / 30%.'],  [20010616,'Fuel prices rise about 30% on average.'],  [20010723,'The MPR removes President Abdurrahman Wahid; Megawati Soekarnoputri becomes president.'],  [20020201,'Floods submerge large parts of Jakarta for days.'],  [20021012,'Bombs in Kuta, Bali kill 202 people. Tourism on the island collapses for months.'],  [20021022,'UU 24/2002 on government securities: regular SUN bond auctions follow from 2003.'],  [20030102,'Fuel, electricity and telephone tariffs rise together; protests force a partial rollback.'],  [20030325,'UU 13/2003 on Manpower takes effect: new rules on severance, contract work and outsourcing.'],  [20030401,'SARS frightens travellers across Asia. Hotels and tourist towns suffer until mid-year.'],  [20031231,'Indonesia leaves its IMF programme.'],  [20040705,'Indonesia holds its first direct presidential election.'],  [20041020,'Susilo Bambang Yudhoyono is sworn in as president.'],  [20041226,'An earthquake and tsunami devastate Aceh and the west coast of Sumatra.'],
   [20050301,'Fuel prices rise about 29% as the government trims subsidies.'],
   [20050830,'Rupiah slides past Rp 10.000 per dollar; Bank Indonesia steps in.'],
   [20050922,'LPS, the new deposit insurance agency, starts guaranteeing bank deposits.'],
@@ -33,4 +34,5 @@ const NEWS=[
   [20221111,'Papua Selatan, Papua Tengah and Papua Pegunungan provinces are inaugurated.'],
   [20221209,'Papua Barat Daya becomes Indonesia\'s 38th province.'],
 ];
+NEWS.sort((a,b)=>a[0]-b[0]);
 

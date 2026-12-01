@@ -36,7 +36,8 @@ function bondOffers(a){
   for(const row of ORI_HIST){ const s=oriSeries(row), open=hK(row[0])-21*24;
     if(h>=open&&h<s.iss&&a.id==='P') out.push({...s,key:'p'+s.name,px:1,fee:0,min:k<20190101?5e6:1e6,label:`${s.name} · primary offer · ${String(s.cpn).replace('.',',')}% · 3 years · until ${fdate(s.iss)}`,note:'Retail ORI is sold only to individual Indonesians during its offering window, at par with no fees. Monthly coupons, tradable afterwards.'});
     else if(h>=s.iss&&h<s.mat-30*24) out.push({...s,key:'s'+s.name,px:bondPx(s,h),fee:0.002,min:1e6,label:`${s.name} · secondary · coupon ${String(s.cpn).replace('.',',')}% · due ${fdate(s.mat)}`,note:'Bought from the bank\'s bond desk at the market price, which includes accrued interest. 0,2% spread.'}); }
-  for(const T of [5,10,20]){ const cpn=Math.round(yieldAt(T,h)*8)/8; out.push({kind:'FR',name:`FR ${T}Y ${yearOf(h)+T}`,cpn,iss:h,mat:addMonths(h,12*T),freq:2,key:'f'+T,px:1,fee:0.001,min:10e6,label:`SUN FR ${T}-year · new issue · ${pc(cpn/100,2)} · due ${yearOf(h)+T}`,note:'Fixed-rate government bond (Seri FR) bought at the auction through the bank, at par. Semi-annual coupons. Its price moves against market yields: long tenors move most.'}); }
+  for(const T of (k>=20030101?[5,10,20]:[])){ // regular SUN auctions start after UU 24/2002
+    const cpn=Math.round(yieldAt(T,h)*8)/8; out.push({kind:'FR',name:`FR ${T}Y ${yearOf(h)+T}`,cpn,iss:h,mat:addMonths(h,12*T),freq:2,key:'f'+T,px:1,fee:0.001,min:10e6,label:`SUN FR ${T}-year · new issue · ${pc(cpn/100,2)} · due ${yearOf(h)+T}`,note:'Fixed-rate government bond (Seri FR) bought at the auction through the bank, at par. Semi-annual coupons. Its price moves against market yields: long tenors move most.'}); }
   return out.sort((x,y)=>'pfs'.indexOf(x.key[0])-'pfs'.indexOf(y.key[0]));
 }
 function buyBond(a,key,face,quiet){
@@ -86,3 +87,12 @@ function bondPanel(a){
     </div></section>`;
 }
 
+// 2000–2004: there was hardly a government bond market before UU 24/2002; these levels follow the
+// recapitalisation bonds and the first SUN auctions (approximate). Drawn from the early random stream.
+const Y10_EARLY=[[19991230,14],[20001229,15.5],[20010629,17.5],[20011231,16],[20021231,13],[20030630,11.5],[20031231,10.5],[20040630,11.5],[20041231,10.3]];
+function yieldEarly(Y,rng,O){
+  const anc=Y10_EARLY.map(([k,v])=>[tdLE(k),v]);
+  for(let a=0;a<anc.length-1;a++){ const [i0,v0]=anc[a],[i1,v1]=anc[a+1], n=i1-i0; if(n<=0) continue;
+    const w=[0]; for(let k=1;k<=n;k++) w.push(w[k-1]+gauss(rng)*0.045);
+    for(let k=0;k<n;k++) Y[i0+k]=Math.round(Math.max(3,v0+w[k]+(k/n)*((v1-v0)-w[n]))*1000)/1000; }
+}
