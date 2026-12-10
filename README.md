@@ -31,6 +31,19 @@ git push heroku main
 
 `server.js` is a dependency-free static server for `index.html`, `css/` and `js/`.
 
+## Family
+
+You start with a fixed family: two parents, three siblings, five uncles and aunts on each side and about twenty cousins, on the **Family** tab. Relatives are cheap and usually loyal, but each can hold one full-time post in the group and sit on at most three boards of commissioners. Children grow up, civil servants (PNS) cannot take a business post until they retire at 58, the over-72s only serve as commissioners, and people die. Relatives in a full-time post get a little more skilled each year.
+
+## Offshore companies
+
+Set up a company in Hong Kong, Singapore, the British Virgin Islands or Bermuda. It holds money in US dollars, can own your Indonesian PTs (as PT PMA) and bill them management fees.
+
+- Indonesia withholds 20% (PPh 26) on dividends and fees paid abroad, less under the Singapore treaty and the Hong Kong treaty (from 2013). From 2010 treaty rates need real substance abroad; a letterbox risks having them denied.
+- Hong Kong and Singapore tax fee income; the BVI and Bermuda tax nothing.
+- Declared companies fall under the CFC rule from 2009: profit kept abroad is taxed as a deemed dividend.
+- An undeclared company escapes Indonesian tax until it is found. The odds rise with the Panama Papers (2016) and automatic exchange of bank data (2018). The 2016-17 tax amnesty offers a way out; whatever is still hidden after it is taxed at 30% plus a 200% penalty.
+
 ## The stock exchange
 
 - **IPO desk.** A regular PT with twelve months of accounts, Rp 5 M of net assets, a profit, two directors and two commissioners can file for an IPO. You pick the ticker, the share of the company to sell and the valuation; about three months later the market mood decides whether the book fills, how the first day goes, or whether the offer is called off.
@@ -57,6 +70,8 @@ Plain scripts that share one global scope, loaded in this order by `index.html`:
 | `js/org.js` | Company size, departments, outsourcing, hiring |
 | `js/news.js` | Dated historical news |
 | `js/exchange.js` | IPO, listed companies, public offerings, stock market screen |
+| `js/family.js` | Family tree, relatives as candidates, Family tab |
+| `js/offshore.js` | Offshore companies, tax treaties, CFC rules, tax amnesty |
 | `js/boot.js` | Start-up |
 
 Saves live in each player's browser (localStorage). Market and macro data are approximate reconstructions for play: stock prices are anchored on approximate year-end closes with simulated moves in between, and IPO offer prices and first-day moves are approximate too.

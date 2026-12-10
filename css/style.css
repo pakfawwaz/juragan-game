@@ -227,3 +227,17 @@ ul.chk small{display:block;color:var(--muted);font-size:.78rem}
 .tile.wide .note b{color:inherit;font-size:inherit}
 .tile.wide .note b.up{color:#5FD39A} .tile.wide .note b.down{color:#FF8F85}
 .bar .up,.bar .down{color:inherit}
+
+/* Family */
+.fam{border:1px solid var(--rule);border-radius:var(--r);padding:10px 12px;background:var(--paper);display:flex;flex-direction:column;gap:3px;min-width:0}
+.fam.gone{opacity:.55}
+.fam.me{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.fam-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fam .meta{font-size:.8rem;color:var(--muted)}
+.fam-posts{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.fam-posts .chip{white-space:normal}
+.fam-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.fam-row+.fam-row{margin-top:10px}
+.fam-branch{display:flex;flex-direction:column;gap:8px}
+.fam-branch+.fam-branch{margin-top:6px;padding-top:12px;border-top:1px dashed var(--rule)}
+.fam-kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px;padding-left:18px;border-left:2px solid var(--rule);margin-left:10px}

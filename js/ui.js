@@ -38,7 +38,7 @@ function shell(){
     </div>
   </div></header>
   <nav class="tabs" aria-label="Sections"><div class="tabs-in" role="tablist">
-    ${[['home','Overview'],['biz','Companies'],['rep','Reports'],['map','Regions'],['bank','Bank'],['market','Stock market'],['law','Law & rates'],['log','Ledger']].map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}">${l}</button>`).join('')}
+    ${[['home','Overview'],['biz','Companies'],['fam','Family'],['rep','Reports'],['map','Regions'],['bank','Bank'],['market','Stock market'],['law','Law & rates'],['log','Ledger']].map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}">${l}</button>`).join('')}
   </div></nav>
   <main id="main"></main>`;
   lvScope='a'; syncSpeed();
@@ -52,7 +52,7 @@ function render(){
   if(!document.getElementById('main')) shell();
   clearLive('a'); lvScope='a';
   const main=document.getElementById('main');
-  main.innerHTML=({home:vHome,biz:vBiz,rep:vRep,map:vRegions,bank:vBank,market:vMarket,law:vLaw,log:vLog}[S.tab]||vHome)();
+  main.innerHTML=({home:vHome,biz:vBiz,fam:vFamily,rep:vRep,map:vRegions,bank:vBank,market:vMarket,law:vLaw,log:vLog}[S.tab]||vHome)();
   if(S.over){ const f=S.final||finalEval(); main.insertAdjacentHTML('afterbegin',`<section class="panel"><div class="panel-h"><h2>Final tally</h2><button class="btn sm pri" data-act="newgame">Start a new game</button></div><div class="panel-b"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div><div class="eyebrow">Your standing</div><div class="big" style="font-size:2rem">${esc(f.rank)}</div><div class="note">${esc(f.rankTxt)}</div></div><p class="note" style="margin:0">${esc(S.overWhy||'')} After ${f.yrs.toLocaleString('id-ID',{maximumFractionDigits:1})} years your net worth is <b>${rp(f.nw)}</b> on ${rp(f.contrib)} of your parents' money. In deposito it would be ${rp(f.b.dep)}, in the IHSG ${rp(f.b.ihsg)}, and just keeping up with inflation means ${rp(f.b.inf)}. You finished at ${f.r.toLocaleString('id-ID',{maximumFractionDigits:2})}× the deposito benchmark.</p></div></div></section>`); }
   syncSpeed(); liveTick(); drawCharts(); S.dirty=false;
 }
@@ -104,7 +104,7 @@ function vHome(){
         <div class="row"><span class="k">Deposito 12 months</span>${L(()=>pc(depRate(S.h,12)),'span','v')}</div>
       </div></div></section>
   </div>
-  <section class="panel"><div class="panel-h"><h3>Your companies</h3><button class="btn pri sm" data-act="found">Found a company</button></div>
+  <section class="panel"><div class="panel-h"><h3>Your companies</h3><span class="btns"><button class="btn sm" data-act="offnew">Offshore company</button><button class="btn pri sm" data-act="found">Found a company</button></span></div>
     <div class="panel-b">${has?LH(()=>coTable()):`<p class="note">You have no companies yet. Found a <b>UD</b>, <b>CV</b> or <b>PT</b> with its office in any regency, then open businesses anywhere in Indonesia. ${esc(H.n)} ${H.spec.length?'specialises in '+H.spec.map(k=>BIZ[k].n).join(', '):'has no resource specialty, but shops and services work anywhere'}. Every unit adds a monthly monitoring cost that grows with its distance from the company's office.</p>`}</div></section>
   <section class="panel"><div class="panel-h"><h3>Latest entries</h3><button class="btn ghost sm" data-act="tab" data-v="log">Full ledger</button></div>
     <div class="panel-b">${LH(()=>ledger(8),'div','ledger')}</div></section>
@@ -117,7 +117,7 @@ function vHome(){
 function coTable(){
   if(!S.C.length) return '<p class="note">No companies.</p>';
   const rows=orderedCos().map(({c,depth})=>{ const e=equity(c), last=c.hist[c.hist.length-1];
-    return `<tr class="click" data-act="openco" data-id="${c.id}"><td style="padding-left:${8+depth*18}px">${depth?'↳ ':''}<b>${esc(coName(c))}</b><div class="muted" style="font-size:.78rem">${esc(REG[c.reg].n)} · ${c.units.map(u=>BIZ[u.t].n).join(', ')||'no business units'}</div></td>
+    return `<tr class="click" data-act="openco" data-id="${c.id}"><td style="padding-left:${8+depth*18}px">${depth?'↳ ':''}<b>${esc(coName(c))}</b><div class="muted" style="font-size:.78rem">${esc(coPlace(c))} · ${c.units.map(u=>BIZ[u.t].n).join(', ')||'no business units'}</div></td>
       <td class="n">${pc(ownPct(c,'P')+(c.parent!=='P'?0:0),1)}</td><td class="n">${rp(c.cash)}</td><td class="n">${rp(e)}</td><td class="n ${last?cls(last.net):''}">${last?rp(last.net):'—'}</td></tr>`; }).join('');
   return `<div class="tbl-wrap"><table><thead><tr><th>Company</th><th class="n">Your direct stake</th><th class="n">Cash</th><th class="n">Equity</th><th class="n">Last month net</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -137,11 +137,11 @@ function vBiz(){
       <div class="row"><span class="k"><b>CV</b> · limited partnership. You are the active partner with unlimited liability; a family partner puts in part of the capital.</span></div>
       <div class="row"><span class="k"><b>PT</b> · limited liability company. Notary deed and ministry approval, minimum capital, two founders, can own subsidiaries.</span></div>
     </div>
-    <div><button class="btn pri" data-act="found">Found a company</button></div></div></section>`;
+    <div class="btns"><button class="btn pri" data-act="found">Found a company</button><button class="btn" data-act="offnew">Set up an offshore company</button></div></div></section>`;
   if(!S.sel.co||!acct(S.sel.co)) S.sel.co=orderedCos()[0].c.id;
   const c=acct(S.sel.co);
   return `<div class="split">
-    <aside class="panel"><div class="panel-h"><h3>Your group</h3><button class="btn pri sm" data-act="found">Found</button></div>
+    <aside class="panel"><div class="panel-h"><h3>Your group</h3><span class="btns"><button class="btn sm" data-act="offnew">Offshore</button><button class="btn pri sm" data-act="found">Found</button></span></div>
       <div class="panel-b"><div class="co-list">${orderedCos().map(({c:x,depth})=>`<button class="co-item" data-act="openco" data-id="${x.id}" aria-current="${x.id===c.id}" style="padding-left:${10+depth*16}px"><span class="nm">${depth?'↳ ':''}${esc(coName(x))}</span><span class="sub">${L(()=>'equity '+rp(equity(x)))}</span></button>`).join('')}</div></div></aside>
     <div style="display:flex;flex-direction:column;gap:20px;min-width:0">${coDetail(c)}</div>
   </div>`;
@@ -149,9 +149,10 @@ function vBiz(){
 function coDetail(c){
   const owners=companyOwners(c);
   const isPT=c.form==='PT'||c.form==='PTP';
+  if(isOff(c)) S.sel.cotab='money';
   return `
   <section class="panel"><div class="panel-h">
-      <div><h2>${esc(coName(c))}</h2><div class="note">${FORMS[c.form].n} · office in ${esc(REG[c.reg].n)} · founded ${fdate(c.founded)} · owned by ${owners.map(o=>`${esc(acctName(o.k))} ${pc(o.pct,1)}`).join(', ')}</div></div>
+      <div><h2>${esc(coName(c))}</h2><div class="note">${isOff(c)?esc(offFormName(c))+", "+esc(OFFJ[c.form].n):FORMS[c.form].n+" · office in "+esc(REG[c.reg].n)} · founded ${fdate(c.founded)} · owned by ${owners.map(o=>`${esc(acctName(o.k))} ${pc(o.pct,1)}`).join(', ')}</div></div>
       <div class="btns">${c.tbk?L(()=>c.tbk.sym+' · '+NF.format(quote(c.tbk.sym,S.h)),'span','chip good'):c.ipo?'<span class="chip acc">IPO in registration</span>':''}${L(()=>'Usaha '+SZ(c).n,'span','chip acc')}${L(()=>{const k=kol(c);return [KOL[k],k>1?'down':''];},'span','chip')}</div>
     </div>
     <div class="panel-b"><div class="grid3">
@@ -173,7 +174,7 @@ function coDetail(c){
       </div>
       <div><canvas class="chart sm" data-chart="co:${c.id}" aria-label="Monthly revenue and net profit"></canvas><div class="note">Monthly revenue (bars) and net profit (line)</div></div>
     </div></div></section>
-  <div class="acct-tabs" role="tablist" aria-label="Company sections">${[['ops','Business units'],['org','Organisation'],['money','Money & payouts']].map(([k,l])=>`<button role="tab" data-act="cotab" data-v="${k}" aria-pressed="${(S.sel.cotab||'ops')===k}">${l}</button>`).join('')}</div>
+  <div class="acct-tabs" role="tablist" aria-label="Company sections">${(isOff(c)?[["money","Money & payouts"]]:[["ops","Business units"],["org","Organisation"],["money","Money & payouts"]]).map(([k,l])=>`<button role="tab" data-act="cotab" data-v="${k}" aria-pressed="${(S.sel.cotab||'ops')===k}">${l}</button>`).join('')}</div>
   ${(S.sel.cotab||'ops')==='ops'?`
   <section class="panel"><div class="panel-h"><h3>Business units</h3><button class="btn pri sm" data-act="addunit" data-id="${c.id}">Open a business</button></div>
     <div class="panel-b">${c.units.length?c.units.map(u=>unitCard(c,u)).join(''):'<p class="note">No business units yet. Open one in any regency; the setup cost comes from the company account. Regional specialties produce 25% more.</p>'}</div></section>`:''}
@@ -186,7 +187,7 @@ function coDetail(c){
         <label class="f">${c.form==='UD'?'Prive (withdraw)':c.form==='CV'?'Profit distribution':'Interim dividend'} amount<input type="number" id="div-${c.id}" min="0" step="100000"></label>
         <button class="btn" data-act="dividend" data-id="${c.id}">${c.form==='UD'?'Withdraw now':isPT?'Pay interim (RUPSLB)':'Distribute now'}</button>
       </div>
-      <p class="note">Available now: ${L(()=>rp(distributable(c)))}. ${isPT?'Each RUPS sets aside 10% of yearly profit as a statutory reserve until it reaches 20% of paid-up capital (Art. 70); dividends come only from retained earnings above it (Art. 71). Reserve now '+L(()=>rp(c.reserve||0))+'. Individuals pay '+L(()=>pc(divTaxIndiv(S.h),0))+' final tax; '+L(()=>S.h>=H_CIPTA?'domestic company shareholders are exempt (Cipta Kerja).':'company shareholders with 25% or more are exempt.'):c.form==='CV'?'Profit shares from a CV are not taxed again in the partners\' hands.':'A UD is not a separate legal entity, so withdrawals are simply moving your own money.'}</p>
+      <p class="note">Available now: ${L(()=>rp(distributable(c)))}. ${isPT?'Each RUPS sets aside 10% of yearly profit as a statutory reserve until it reaches 20% of paid-up capital (Art. 70); dividends come only from retained earnings above it (Art. 71). Reserve now '+L(()=>rp(c.reserve||0))+'. Individuals pay '+L(()=>pc(divTaxIndiv(S.h),0))+' final tax; '+L(()=>S.h>=H_CIPTA?'domestic company shareholders are exempt (Cipta Kerja).':'company shareholders with 25% or more are exempt.'):c.form==='CV'?'Profit shares from a CV are not taxed again in the partners\' hands.':isOff(c)?'Paid out to you it is foreign income in your SPT; paid to an Indonesian PT it is taxable income for that PT; another offshore company receives it untaxed.':'A UD is not a separate legal entity, so withdrawals are simply moving your own money.'}</p>
       ${rupsBlock(c)}
       <div class="fields">
         <label class="f">Inject capital from<select id="injfrom-${c.id}">${owners.filter(o=>o.k!=='F'&&o.k!=='PUB').map(o=>`<option value="${o.k}">${esc(acctName(o.k))}</option>`).join('')}</select></label>
@@ -194,7 +195,7 @@ function coDetail(c){
         <button class="btn" data-act="inject" data-id="${c.id}">Inject</button>
       </div>
       ${c.form==='PT'&&c.own.P>0?`<div class="btns"><button class="btn sm" data-act="sellstake" data-id="${c.id}">Transfer my shares to one of my PTs</button><span class="note" style="align-self:center">You hold ${pc(ownPct(c,'P'),1)} personally.</span></div>`:''}
-      <label class="check"><input type="checkbox" id="umr-${c.id}" data-chg="autoumr" data-id="${c.id}" ${c.autoUMR?'checked':''}> Raise wages to the new UMR every January</label>
+      ${isOff(c)?'':`<label class="check"><input type="checkbox" id="umr-${c.id}" data-chg="autoumr" data-id="${c.id}" ${c.autoUMR?'checked':''}> Raise wages to the new UMR every January</label>`}
     </div></section>
   <section class="panel"><div class="panel-h"><h3>Profit & loss</h3><span class="eyebrow">Rupiah</span></div>
     <div class="panel-b">${LH(()=>plTable(c))}
@@ -202,14 +203,15 @@ function coDetail(c){
         <button class="btn sm" data-act="bankfor" data-id="${c.id}">Bank as ${esc(coName(c))}</button>
         <button class="btn sm" data-act="report" data-id="${c.id}">Financial report</button>
         <button class="btn sm" data-act="tradefor" data-id="${c.id}">Trade shares as ${esc(coName(c))}</button>
-        ${isPT?`<button class="btn sm" data-act="found" data-parent="${c.id}">Found a subsidiary</button>`:''}
+        ${isPT||isOff(c)?`<button class="btn sm" data-act="found" data-parent="${c.id}">Found a subsidiary</button>`:''}
         ${c.form==='UD'||c.form==='CV'?`<button class="btn sm pri" data-act="convert" data-id="${c.id}">Convert to PT</button>`:''}
         <button class="btn sm" data-act="rename" data-id="${c.id}">Rename</button>
-        <button class="btn sm" data-act="relocate" data-id="${c.id}">Move office</button>
-        <button class="btn sm" data-act="merge" data-id="${c.id}">Merge another company in</button>
+        ${isOff(c)?"":`<button class="btn sm" data-act="relocate" data-id="${c.id}">Move office</button>`}
+        ${isOff(c)?"":`<button class="btn sm" data-act="merge" data-id="${c.id}">Merge another company in</button>`}
         <button class="btn sm bad" data-act="dissolve" data-id="${c.id}">Dissolve</button>
       </div></div></section>
   </div>
+  ${offPanel(c)}
   ${listingPanel(c)}
   ${deskPanel(c)}
   ${feePanel(c)}`:''}`;
@@ -398,7 +400,7 @@ function err(msg){ if(typeof msg==='string'&&msg){ alertBox(msg); return true; }
 
 function foundModal(parent){
   const h=S.h, law=lawPT(h);
-  const owners=[{id:'P'},...S.C.filter(c=>c.form==='PT')];
+  const owners=[{id:"P"},...S.C.filter(c=>c.form==="PT"||isOff(c))];
   const home=parent?acct(parent).reg:S.home;
   const st={form: parent?'PT':'UD', owner: parent||'P', reg:home, p:REG[home].prov, name:'', cap:null, pct:null, partner:'F', dir:'', kom:''};
   const draw=(el)=>{

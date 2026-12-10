@@ -62,11 +62,12 @@ function spinCore(c,us,o,v){
   if(!o.dir) return 'Choose the Direktur Utama. A PT cannot be registered without a director (UU 40/2007 Art. 92).';
   if(!o.kom) return 'Choose a commissioner. A PT needs at least one (UU 40/2007 Art. 108).';
   if(o.dir==='P'&&o.kom==='P') return 'You cannot be both director and commissioner of the same PT. Pick someone else for one of the two seats.';
+  if(o.dir&&o.dir===o.kom) return 'One person cannot be both director and commissioner of the same PT. Pick someone else for one of the two seats.';
   if(o.dir==='HEAD'&&!(v&&v.head)) return 'The division has no head to promote. Pick another director.';
   const reg=v?v.reg:c.reg, tmp={id:'C'+S.nid,reg,hired:[],level:sizeOf(total,0,h)};
   const head=v&&v.head, pick=(k,r)=>k==='HEAD'?{who:'X',role:r,src:head.src,name:head.name,bg:`Promoted from head of ${v.name}`,skill:head.skill,integ:head.integ,sal:head.sal,mkt:head.mkt??head.sal,since:h}:pickBoard(tmp,k,r);
   const picks=[[o.dir,'dir'],[o.kom,'kom']].map(([k,r])=>pick(k,r));
-  if(picks.some(p=>!p)) return 'That candidate is no longer available this month. Pick again.';
+  if(picks.some(p=>!p)) return famPickErr(o)||'That candidate is no longer available this month. Pick again.';
   const hf=picks.reduce((s,p)=>s+(p.fee||0),0);
   if(hf>=cashIn+pcap) return `The headhunter fees of ${rp(hf)} are more than the cash the new PT starts with (${rp(cashIn+pcap)}). Add working capital, or pick yourself or a relative.`;
   c.cash-=cashIn+fee; book(c,'opex',fee); c.units=c.units.filter(x=>!us.includes(x));
@@ -285,7 +286,7 @@ function convertModal(cid){
 
 /* ---------- Moving your personal shares into one of your PTs */
 const stakeFee=h=>Math.round(2e6*cpi(h)/1000)*1000;
-function stakeBuyers(c){ return S.C.filter(y=>y!==c&&y.form==='PT'&&!isAncestor(c,y)); }
+function stakeBuyers(c){ return S.C.filter(y=>y!==c&&(y.form==='PT'||isOff(y))&&!isAncestor(c,y)); }
 function stakeInfo(c,o){
   const y=acct(o.buyer), held=c.own.P||0, sh=Math.max(0,Math.min(held,Math.round(held*clamp(+o.pct||0,0,100)/100))), bv=c.tbk?c.tbk.px:Math.max(0,equity(c))/c.shares, val=sh*bv, fee=stakeFee(S.h);
   const nominal=sh*(c.paidIn/c.shares), gain=Math.max(0,val-nominal), tax=o.how==='cash'?Math.round(pit(yearOf(S.h),gain)):0;
@@ -298,7 +299,7 @@ function stakeCheck(c,o){
   if(!I.held) return `You hold no shares in ${coName(c)}.`;
   if(!I.y) return 'Choose the PT that takes the shares.';
   if(I.y===c) return 'A company cannot hold its own shares here. Pick another PT.';
-  if(I.y.form!=='PT') return `${coName(I.y)} is not a regular PT, so it cannot hold shares in another company.`;
+  if(I.y.form!=='PT'&&!isOff(I.y)) return `${coName(I.y)} is not a regular PT, so it cannot hold shares in another company.`;
   if(isAncestor(c,I.y)) return `${coName(c)} already owns ${coName(I.y)}, directly or through a subsidiary. Selling it your shares in ${coName(c)} would make the two companies own each other.`;
   if(!I.sh) return 'Choose how much of your stake to move.';
   if(I.val<=0) return `${coName(c)} has no positive equity, so its shares carry no value to sell. Use a swap only once it is worth something.`;
@@ -474,7 +475,7 @@ function alertBox(msg){
 /* ============================================================
    RUPS · annual meeting proposes and pays dividends
    ============================================================ */
-const meetName=c=>c.form==='PT'||c.form==='PTP'?'RUPS Tahunan':c.form==='CV'?'Rapat sekutu':'Annual closing';
+const meetName=c=>isOff(c)?'Annual general meeting':c.form==='PT'||c.form==='PTP'?'RUPS Tahunan':c.form==='CV'?'Rapat sekutu':'Annual closing';
 const RUPS_DEF=()=>({month:5,pay:0.5,res:3,auto:true});
 function nextRups(c){ const y=yearOf(S.h); let t=hOf(y,c.rups.month,20); if(S.h>=t) t=hOf(y+1,c.rups.month,20); return t; }
 function rupsProposal(c){
@@ -541,7 +542,7 @@ function effInteg(b){ const r=b.mkt>0?b.sal/b.mkt:1; return clamp(b.integ+clamp(
 
 /* ---------- Moving the home base */
 const moveFee=h=>Math.round(25e6*cpi(h)/1000)*1000;
-function domFee(c,h){ return c.form==='PTP'?50000:Math.round({UD:0.5e6,CV:3e6,PT:6e6}[c.form]*cpi(h)/1000)*1000; }
+function domFee(c,h){ if(isOff(c)) return offUsd(500,h); return c.form==='PTP'?50000:Math.round({UD:0.5e6,CV:3e6,PT:6e6}[c.form]*cpi(h)/1000)*1000; }
 function withHome(reg,fn){ const o=S.home; S.home=reg; try{ return fn(); } finally{ S.home=o; } }
 const attnF=c=>c&&c.reg?1-Math.min(0.4,km(S.home,c.reg)/5000):1;
 function avgAttn(){ const cs=S.C.filter(c=>onBoard(c,'P','dir')); return cs.length?cs.reduce((s,c)=>s+attnF(c),0)/cs.length:1; }
@@ -590,7 +591,7 @@ function moveModal(){
       <div class="row"><span class="k">Your effectiveness as director (average)</span><span class="v ${aT>aN?'up':aT<aN?'down':''}">${pc(aN,0)} → ${pc(aT,0)}</span></div>
       <div class="row"><span class="k">Moving your household</span><span class="v">${rp(moveFee(S.h))}</span></div></div>`; }, moveHome,'Move to');
 }
-const renameFee=(c,h)=>c.form==='PTP'?50000:Math.round({UD:0.3e6,CV:2e6,PT:4e6}[c.form]*cpi(h)/1000)*1000;
+const renameFee=(c,h)=>isOff(c)?offUsd(300,h):c.form==='PTP'?50000:Math.round({UD:0.3e6,CV:2e6,PT:4e6}[c.form]*cpi(h)/1000)*1000;
 function renameCo(c,name){
   name=(name||'').trim();
   if(!name) return 'Enter the new name.';

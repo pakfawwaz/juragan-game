@@ -41,6 +41,7 @@ function bpjsRate(h){ const k=keyH(h); return k<20140101?0.0624 : k<20150701?0.0
 function bpjsLabel(h){ const k=keyH(h); return k<20140101?'Jamsostek (JKK, JKM, JHT, JPK)':k<20150701?'BPJS Kesehatan 4% + Jamsostek/BPJS TK':'BPJS Kesehatan 4% + BPJS TK (JKK, JKM, JHT 3,7%, JP 2%)'; }
 function lpsCap(h){ const k=keyH(h); return k<20050922?'Government blanket guarantee (pre-LPS)':k<20060322?'Full guarantee (LPS transition)':k<20060922?'Rp 5 miliar':k<20070322?'Rp 1 miliar':k<20081013?'Rp 100 juta':'Rp 2 miliar'; }
 function umkmRegime(c,y,m){
+  if(isOff(c)){ const r=OFFJ[c.form].rate(y); return {k:'off',label:`${OFFJ[c.form].n}: ${r?pc(r,1)+' on fees':'no tax'}`}; }
   const ym=y*100+m+1, prev=c.prevTurnover, small=(prev==null||prev<=4.8e9);
   if(ym<201307||!small) return {k:'normal',label:'Normal (profit-based)'};
   if(ym<201807) return {k:'final',r:0.01,label:'PP 46/2013 · 1% final on turnover'};

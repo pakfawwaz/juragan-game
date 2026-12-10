@@ -10,13 +10,13 @@ const newAcct=()=>({cash:0,deps:[],loans:[],hold:{},bonds:[]});
 function nid(p){ return p+(S.nid++); }
 function acct(id){ return id==='P'?S.P:S.C.find(c=>c.id===id); }
 function acctName(id){ if(id==='P') return 'Personal'; if(id==='F') return 'Family partner'; if(id==='PUB') return 'Public investors'; const c=acct(id); return c?coName(c):'(closed)'; }
-function coName(c){ return (FORMS[c.form].short)+' '+c.name+(c.tbk?' Tbk':''); }
+function coName(c){ const F=FORMS[c.form]; return (F.suffix?c.name+' '+F.suffix:F.short+' '+c.name)+(c.tbk?' Tbk':''); }
 
 function newGame(o){
   S={v:2,seed:o.seed,name:o.name||'Juragan',home:o.home,h:hOf(o.year,0,3,7),start:0,capital0:o.capital,speed:1,paused:false,living:o.living,nid:1,
      tab:'home',sel:{co:null,sym:'BBCA',acct:'P',range:'1Y',regf:{p:'',b:''}},
      P:Object.assign(newAcct(),{id:'P',cash:o.capital}), C:[], orders:[], log:[], nwh:[], over:false, news:0, lastDay:0};
-  S.start=S.h;
+  S.start=S.h; S.fam=genFamily(o.seed,o.year);
   buildMarket(S.seed);
   S.bench=newBench(o.capital); exchangeInit();
   while(S.news<NEWS.length && NEWS[S.news][0]<keyH(S.h)) S.news++;
@@ -37,6 +37,7 @@ function migrate(){
   if(!S.bench){ const I=S.inv; S.bench=I?{contrib:I.contrib,bDep:I.bDep,bIhsgU:I.bIhsgU,bInfU:I.bInfU,fraudY:0}:newBench(Math.max(1,nwP())); }
   delete S.inv; if(S.tab==='inv') S.tab='home';
   for(const c of S.C) for(const u of c.units){ um(u); u.mh=u.mh||[]; }
+  famMigrate(); offMigrate();
 }
 
 /* ---------- ledger helpers */
@@ -131,7 +132,8 @@ function monthClose(y,m){
   const pd=new Date(Date.UTC(y,m,1)-864e5), py=pd.getUTCFullYear(), pm=pd.getUTCMonth();
   const h=S.h;
   for(const a of [S.P,...S.C]){
-    if(a.cash>0){ const gross=a.cash*savRate(h)/12, net=gross*(a.cash>7.5e6?0.8:1); a.cash+=net; book(a,'other',net); srcAdd(a,'int',net); }
+    if(isOff(a)) offMonthAcct(a,h);
+    else if(a.cash>0){ const gross=a.cash*savRate(h)/12, net=gross*(a.cash>7.5e6?0.8:1); a.cash+=net; book(a,'other',net); srcAdd(a,'int',net); }
     else if(a.cash<0){ const od=-a.cash*0.02; a.cash-=od; book(a,'intx',od); if(a.id==='P') expAdd('interest',od); logm(`${a.id==='P'?'Personal account':coName(a)}: overdraft charge ${rp(od)}.`,'bad'); }
   }
   S.bench.bDep*=1+depRate(h,12)*0.8/12;
@@ -242,6 +244,7 @@ const frozenNow=c=>c.frozen&&S.h<c.frozen;
 function livingCost(h){ return 1.5e6*cpi(h)*(0.55+0.45*umr(S.home,h)/umr('3171',h)); }
 function yearClose(y){
   for(const c of S.C){
+    if(isOff(c)){ offYearClose(c,y); continue; }
     let taxable=c.ytd.tn;
     if(c.ytd.mfee>0.05*c.ytd.rev&&c.form!=='UD'){ const ex=c.ytd.mfee-0.05*c.ytd.rev; taxable+=ex; logm(`${coName(c)}: the tax office treats ${rp(ex)} of management fees above 5% of revenue as non-deductible for ${y} (koreksi fiskal).`,'bad'); }
     let tax=0;
@@ -261,6 +264,7 @@ function yearClose(y){
 }
 function payCIT(){ for(const c of S.C) if(c.taxDue>0){ c.cash-=c.taxDue; logm(`${coName(c)} paid ${rp(c.taxDue)} annual income tax.`); c.taxDue=0; } }
 function newYearWages(y){
+  famYear(y);
   logm(`New minimum wages for ${y}. UMP DKI Jakarta is now ${rp(UMP[y]||UMP[2025],true)}.`,'news');
   for(const c of S.C){ let n=0; for(const u of c.units){ const m=umr(u.reg,S.h); if(c.autoUMR && u.sal<m){ u.sal=m; n++; } } if(n) logm(`${coName(c)}: raised ${n} wage line(s) to the new UMR.`); payReview(c,y); }
 }
@@ -288,7 +292,7 @@ function stockDividends(){
   for(const a of [S.P,...S.C]) for(const s in a.hold){
     const st=STK[s], sh=a.hold[s].sh; if(!sh) continue;
     const gross=sh*MK[s][lastFullIdx(S.h)]*st.y;
-    const rate=a.id==='P'?divTaxIndiv(S.h):divTaxCorp(S.h,0.01), net=gross*(1-rate);
+    const rate=a.id==='P'?divTaxIndiv(S.h):isOff(a)?treatyDiv(a,0.01,null,0):divTaxCorp(S.h,0.01), net=gross*(1-rate);
     a.cash+=net; book(a,'other',net); srcAdd(a,'stkdiv',net);
     logm(`${acctName(a.id)} received ${rp(net)} dividend from ${s}${rate?` after ${pc(rate,0)} withholding`:''}.`,'good');
   }
@@ -393,12 +397,12 @@ function endGame(why){ S.over=true; S.overWhy=why; S.paused=true; S.final=finalE
 /* ============================================================
    PLAYER ACTIONS
    ============================================================ */
-const momName=id=>'Ibu '+FEM[(parseInt(String(id).slice(1))*7)%FEM.length];
+const momName=id=>{ const m=famMother(); return m?famName(m):'Ibu '+FEM[(parseInt(String(id).slice(1))*7)%FEM.length]; };
 function pickBoard(tmp,key,role){
   if(key==='P') return {who:'P',role,src:'self',skill:0,integ:100,sal:0,mkt:0,since:S.h};
-  if(key==='MOM') return {who:'X',role,src:'fam',name:momName(tmp.id),bg:'Your mother, the family shareholder',skill:40,integ:90,sal:0,mkt:0,since:S.h};
-  const x=candidates(tmp,role).find(y=>y.key===key); if(!x) return null;
-  return {who:'X',role,src:x.src,name:x.name,bg:x.bg,skill:x.skill,integ:x.integ,sal:x.sal,mkt:x.sal,since:S.h,fee:x.fee,key};
+  if(key==='MOM'){ const m=famMother(); if(!m) return null; key='R:'+m.id; }
+  const x=(String(key).startsWith('R:')?famCandidates(tmp,role):candidates(tmp,role)).find(y=>y.key===key); if(!x) return null;
+  return {who:'X',role,src:x.src,relId:x.relId,name:x.name,bg:x.bg,skill:x.skill,integ:x.integ,sal:x.sal,mkt:x.relId?0:x.sal,since:S.h,fee:x.fee,key:x.relId?undefined:key};
 }
 function foundCompany(o){
   const h=S.h, src=acct(o.owner); if(!src) return 'Choose who owns the company.';
@@ -408,7 +412,7 @@ function foundCompany(o){
   const law=lawPT(h), isPT=o.form==='PT'||o.form==='PTP', short=o.form==='PTP'?'PT Perorangan':FORMS[o.form].short;
   if(o.form==='PTP' && h<H_PTP) return 'PT Perorangan only exists from February 2021 (PP 8/2021).';
   if((o.form==='UD'||o.form==='CV'||o.form==='PTP') && o.owner!=='P') return `A ${short} can only be owned by an individual. Subsidiaries must be regular PTs.`;
-  if(o.owner!=='P'){ const par=acct(o.owner); if(!par||par.form!=='PT') return 'Only a regular PT can be a parent company.'; }
+  if(o.owner!=='P'){ const par=acct(o.owner); if(!par||(par.form!=='PT'&&!isOff(par))) return 'Only a regular PT or an offshore company can be a parent company.'; if(isOff(par)&&o.form!=='PT') return 'A company abroad can only own a regular PT (PT PMA).'; }
   const cap=+o.capital||0; if(cap<=0) return 'Enter the capital you put in.';
   let pct=0, partner=null;
   if(o.form==='CV'){ pct=clamp((+o.pct||0)/100,0.01,0.49); partner='F'; }
@@ -419,8 +423,9 @@ function foundCompany(o){
   if(!o.dir) return isPT?`Choose the Direktur Utama. A ${short} cannot be registered without a director (UU 40/2007 Art. 92).`:`Choose who runs the ${short}: you or a hired manager.`;
   if(o.form==='PT'&&!o.kom) return 'Choose a commissioner. A PT needs at least one (UU 40/2007 Art. 108).';
   if(o.form==='PT'&&o.dir==='P'&&o.kom==='P') return 'You cannot be both director and commissioner of the same PT. Pick someone else for one of the two seats.';
+  if(o.form==='PT'&&o.dir&&o.dir===o.kom) return 'One person cannot be both director and commissioner of the same PT. Pick someone else for one of the two seats.';
   const picks=[[o.dir,'dir'],...(o.form==='PT'?[[o.kom,'kom']]:[])].map(([k,r])=>pickBoard(tmp,k,r));
-  if(picks.some(p=>!p)) return 'That candidate is no longer available this month. Pick again.';
+  if(picks.some(p=>!p)) return famPickErr(o)||'That candidate is no longer available this month. Pick again.';
   const hf=picks.reduce((s,p)=>s+(p.fee||0),0);
   if(hf>=total) return `The headhunter fees of ${rp(hf)} are more than the company's ${rp(total)} starting capital. Raise the capital, or pick yourself or a relative.`;
   const fee=formFee(o.form,h);
@@ -442,6 +447,7 @@ function foundCompany(o){
 }
 function addUnit(cid,t,reg){
   const c=acct(cid), b=BIZ[t], L=b.lv[0];
+  if(isOff(c)) return `${coName(c)} is a company abroad and cannot run a business in Indonesia. Found an Indonesian PT owned by it instead.`;
   if(!allowed(t,reg)) return `${b.n} is not possible in ${REG[reg].n}. ${whyNot(t)}.`;
   { const g=bizGate(c,t); if(g) return g; }
   const cost=L.setup*cpi(S.h)*landAdj(reg);
@@ -469,7 +475,7 @@ function payDividend(c,amt){
   const parts=[];
   for(const {k,pct} of companyOwners(c)){
     const g=amt*pct; let rate=0;
-    if(c.form!=='CV') rate = (k==='P'||k==='F'||k==='PUB')?divTaxIndiv(S.h):divTaxCorp(S.h,pct);
+    rate=divRate(c,k,pct,g);
     const net=g*(1-rate);
     if(k==='P'){ S.P.cash+=net; srcAdd(S.P,'div:'+c.id,net); } else if(k!=='F'){ const r=acct(k); if(r){ r.cash+=net; book(r,'other',net); srcAdd(r,'div:'+c.id,net); } }
     parts.push(`${acctName(k)} ${rp(net)}${rate?` (after ${pc(rate,0)} tax)`:''}`);

@@ -51,8 +51,9 @@ function candidates(c,role){
   const d=dOf(S.h), mi=d.getUTCFullYear()*12+d.getUTCMonth(), n=parseInt(c.id.slice(1))||1, lv=c.level||0, T=LEVELS[lv].tal, tr=TIER[role];
   const r=mulberry((hash3(S.seed>>>0,n*31+TIERCODE[role],mi)*4294967296)|0);
   const y=yearOf(S.h), out=[];
-  for(let i=0;i<6;i++){
-    const fam=i<3, key=`${mi}-${role}-${i}`, first=FIRST[Math.floor(r()*FIRST.length)];
+  out.push(...famCandidates(c,role).slice(0,6));
+  for(let i=3;i<6;i++){
+    const fam=false, key=`${mi}-${role}-${i}`, first=FIRST[Math.floor(r()*FIRST.length)];
     let o;
     if(fam){ const rel=REL[Math.floor(r()*REL.length)], nm=rel[2][Math.floor(r()*rel[2].length)], skill=Math.round(clamp(45+gauss(r)*15+tr.adj*0.5,15,80)), integ=Math.round(clamp(78+gauss(r)*12,35,99));
       o={key,src:'fam',name:`${rel[0]} ${nm}`,bg:rel[1],skill,integ,sal:famPay(c,role,r()),fee:0}; }
@@ -147,7 +148,7 @@ function billFees(){
   for(const p of S.C){ if(!p.mfees) continue;
     for(const sid of Object.keys(p.mfees)){ const s=acct(sid), F=p.mfees[sid]; if(!s||!(s.own[p.id]>0)){ delete p.mfees[sid]; continue; }
       const amt=Math.round((F.pct/100)*Math.max(0,s.mon.rev)+(F.fix||0)); F.last=amt; if(amt<=0) continue;
-      const w=Math.round(amt*0.02); s.cash-=amt; book(s,'mfee',amt); p.cash+=amt-w; book(p,'mfi',amt); p.pph23=(p.pph23||0)+w; srcAdd(p,'mfee:'+s.id,amt); } }
+      const off=isOff(p), w=Math.round(amt*(off?feeWht(p,s,amt):0.02)); s.cash-=amt; book(s,'mfee',amt); p.cash+=amt-w; book(p,'mfi',amt); if(off) book(p,'tax',w); else p.pph23=(p.pph23||0)+w; srcAdd(p,'mfee:'+s.id,amt); } }
 }
 function setFee(p,s,pct,fix){
   if(!(s&&s.own[p.id]>0)) return `${s?coName(s):'That company'} is not a direct subsidiary of ${coName(p)}.`;
@@ -491,12 +492,12 @@ function hireModal(cid,role,divId){
       if(err(capErr(c,role))) return;
       if(c.cash<x.fee) return err(`${coName(c)} needs ${rp(x.fee)} in its account for the ${role==='staff'?'recruitment cost':'headhunter fee'}; it holds ${rp(c.cash)}.`);
       if(x.fee){ c.cash-=x.fee; book(c,'opex',x.fee); }
-      const p={id:nid('B'),who:'X',src:x.src,name:x.name,bg:x.bg,skill:x.skill,integ:x.integ,sal:x.sal,mkt:x.src==='pro'?x.sal:0,since:S.h};
+      const p={id:nid("B"),who:"X",src:x.src,relId:x.relId,name:x.name,bg:x.bg,skill:x.skill,integ:x.integ,sal:x.sal,mkt:x.src==='pro'?x.sal:0,since:S.h};
       let title;
       if(role==='dir'||role==='kom'){ Object.assign(p,{role}); if(role==='dir'&&fn){ for(const b of c.board) if(b.fn===fn) b.fn=''; p.fn=fn; } c.board.push(p); title=titleOf(c,p); }
       else if(role==='divhead'){ Object.assign(p,{tier:'divhead'}); div.head=p; title=`Kepala ${div.name}`; }
       else { Object.assign(p,{tier:role,fn:fn||'ops'}); title=role; }
-      (c.hired||(c.hired=[])).push(x.key);
+      if(!x.relId) (c.hired||(c.hired=[])).push(x.key);
       logm(`${coName(c)} appointed ${x.name} as ${title} at ${rp(x.sal)} a month${x.fee?`, ${role==='staff'?'recruitment cost':'headhunter fee'} ${rp(x.fee)}`:''}.`,'good');
       closeModal(); render(); });
   });

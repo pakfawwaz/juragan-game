@@ -155,7 +155,7 @@ function monCostR(c,reg){ const o=officeFor(c,reg); return 120e3*cpi(S.h)*(1+o.d
 function leakR(c,reg){ const o=officeFor(c,reg); return Math.min(0.3,0.02+o.d/6000)*(1-0.85*officeSkill(c,o)/100)*(1-0.5*fnScore(c,'ops')/100); }
 const monCost=(c,u)=>monCostR(c,u.reg), leak=(c,u)=>leakR(c,u.reg);
 function onBoard(c,who,role){ return (c.board||[]).some(b=>b.who===who&&(!role||b.role===role)); }
-function playerSkill(){ let seats=0,units=0; for(const c of S.C) if(onBoard(c,'P','dir')){ seats++; units+=c.units.length; } return Math.round(72*Math.pow(Math.min(1,4/Math.max(1,units)),0.35)/Math.sqrt(Math.max(1,seats))); }
+function playerSkill(){ let seats=0,units=0; for(const c of S.C) if(onBoard(c,'P','dir')&&!isOff(c)){ seats++; units+=c.units.length; } return Math.round(72*Math.pow(Math.min(1,4/Math.max(1,units)),0.35)/Math.sqrt(Math.max(1,seats))); }
 const skillOf=(b,c)=>b.who==='P'?Math.round(playerSkill()*attnF(c)):b.skill;
 function mgmt(c){ const d=(c.board||[]).filter(b=>b.role==='dir').map(b=>skillOf(b,c)).sort((a,b)=>b-a); if(!d.length) return 15; return Math.min(100,d[0]+0.15*d.slice(1).reduce((s,x)=>s+x,0)+10*jobQ(c,'strategy')); }
 function gov(c){ const k=(c.board||[]).filter(b=>b.role==='kom').map(b=>b.who==='P'?70:b.skill); return Math.min(100,(k.length?Math.max(...k):0)+20*jobQ(c,'cs')); }
@@ -163,6 +163,7 @@ const mgmtF=c=>0.85+0.25*mgmt(c)/100;
 function compliant(c){ if(c.form!=='PT'&&c.form!=='PTP') return true; return onBoardRole(c,'dir')&&(c.form==='PTP'||onBoardRole(c,'kom')); }
 const onBoardRole=(c,role)=>(c.board||[]).some(b=>b.role===role);
 function titleOf(c,b){
+  if(isOff(c)) return 'Director';
   if(c.form==='UD') return b.who==='P'?'Pemilik':'Manajer';
   if(c.form==='CV') return b.who==='P'?'Sekutu aktif':'Manajer';
   const same=c.board.filter(x=>x.role===b.role), i=same.indexOf(b);
@@ -175,7 +176,7 @@ const LAST=['Santoso','Wijaya','Hidayat','Siregar','Nasution','Saputra','Kusuma'
 const REL=[['Paman','Your uncle',MALE],['Bibi','Your aunt',FEM],['Sepupu','Your cousin',FIRST],['Kakak','Your older sibling',FIRST],['Adik','Your younger sibling',FIRST],['Ipar','Your in-law',FIRST]];
 function defaultBoard(c){
   const b=[{id:nid('B'),who:'P',role:'dir',src:'self',skill:0,integ:100,sal:0,since:S.h}];
-  if(c.form==='PT') b.push({id:nid('B'),who:'X',role:'kom',src:'fam',name:'Ibu '+FEM[(parseInt(c.id.slice(1))*7)%FEM.length],bg:'Your mother, the family shareholder',skill:40,integ:90,sal:0,mkt:0,since:S.h});
+  if(c.form==='PT') b.push({id:nid('B'),who:'X',role:'kom',src:'fam',relId:famMother()?.id,name:momName(c.id),bg:'Your mother, the family shareholder',skill:40,integ:90,sal:0,mkt:0,since:S.h});
   return b;
 }
 
