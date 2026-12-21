@@ -174,10 +174,11 @@ function coDetail(c){
       </div>
       <div><canvas class="chart sm" data-chart="co:${c.id}" aria-label="Monthly revenue and net profit"></canvas><div class="note">Monthly revenue (bars) and net profit (line)</div></div>
     </div></div></section>
-  <div class="acct-tabs" role="tablist" aria-label="Company sections">${(isOff(c)?[["money","Money & payouts"]]:[["ops","Business units"],["org","Organisation"],["money","Money & payouts"]]).map(([k,l])=>`<button role="tab" data-act="cotab" data-v="${k}" aria-pressed="${(S.sel.cotab||'ops')===k}">${l}</button>`).join('')}</div>
+  <div class="acct-tabs" role="tablist" aria-label="Company sections">${(isOff(c)?[["money","Money & payouts"]]:[["ops","Business units"],["chain","Supply chain"],["org","Organisation"],["money","Money & payouts"]]).map(([k,l])=>`<button role="tab" data-act="cotab" data-v="${k}" aria-pressed="${(S.sel.cotab||'ops')===k}">${l}</button>`).join('')}</div>
   ${(S.sel.cotab||'ops')==='ops'?`
   <section class="panel"><div class="panel-h"><h3>Business units</h3><button class="btn pri sm" data-act="addunit" data-id="${c.id}">Open a business</button></div>
     <div class="panel-b">${c.units.length?c.units.map(u=>unitCard(c,u)).join(''):'<p class="note">No business units yet. Open one in any regency; the setup cost comes from the company account. Regional specialties produce 25% more.</p>'}</div></section>`:''}
+  ${S.sel.cotab==='chain'?chainPanel(c):''}
   ${S.sel.cotab==='org'?orgPanel(c):''}
   ${S.sel.cotab==='money'?`
   <div class="grid2">

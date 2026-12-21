@@ -50,6 +50,12 @@ Besides konveksi, batik and mebel there are tofu and tempe makers, bakeries, pri
 
 Shop and workshop sales grow with incomes, and the share of the margin that pays wages rises with the local minimum wage, so labour-heavy businesses no longer sink as wages climb.
 
+## Supply chain
+
+Each company has a Supply chain tab. For every good its shops, restaurants and factories buy (rice, beef, chillies, cigarettes, tobacco, cloves, leather, flour, paper and so on) you choose the supplier: the pasar induk at the day's price, a supply contract at the 12-month average plus a fee, or a company in your group that produces it. Buying from your own farm skips the middlemen: the buyer pays 8% under wholesale and the farm earns 12% more, up to what the farm actually harvests. The same tab shows each business's share of its local market (the regency for shops and food, the province for factories), and lets factories export part of their output, paid at the dollar price.
+
+Kretek factories (Pabrik Rokok Kretek) buy tobacco and cloves and sell through warungs, so a tobacco farm, a kretek factory and a chain of warungs can feed each other.
+
 ## Banking
 
 - **One licence per PT.** A PT holds one BPR licence. To open in another regency you either add a branch office (Kantor Kas, Kantor Cabang) to the existing BPR, which only works inside the province of its head office, or found a separate PT with its own BPR.
@@ -85,6 +91,7 @@ Plain scripts that share one global scope, loaded in this order by `index.html`:
 | `js/family.js` | Family tree, relatives as candidates, Family tab |
 | `js/offshore.js` | Offshore companies, tax treaties, CFC rules, tax amnesty |
 | `js/banking.js` | BPR branches, conversion to a commercial bank, payroll banking |
+| `js/supply.js` | Goods, suppliers, market share and exports |
 | `js/boot.js` | Start-up |
 
 Saves live in each player's browser (localStorage). Market and macro data are approximate reconstructions for play: stock prices are anchored on approximate year-end closes with simulated moves in between, and IPO offer prices and first-day moves are approximate too.

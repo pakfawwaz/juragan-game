@@ -27,6 +27,8 @@ const BIZ={
     lv:[{l:'Injection moulding shop',setup:150e6,staff:5,rev:1.8e6,opex:3e6},{l:'Packaging factory',setup:1e9,staff:30,rev:12e6,opex:15e6},{l:'Film and packaging plant',setup:6e9,staff:120,rev:70e6,opex:80e6}]},
   elektronik:{n:'Perakitan Elektronik',kind:'retail',where:'any',tier:2,wage:1.2,exp:0.7,open:[7,19],margin:0.21,blurb:'Contract assembly of electronics, mostly for export. Huge volumes on a thin margin; the rupiah decides a good year. Belongs in Batam and the Jakarta industrial estates.',
     lv:[{l:'Assembly line (EMS)',setup:5e9,staff:150,rev:50e6,opex:80e6},{l:'Contract manufacturer',setup:25e9,staff:700,rev:260e6,opex:350e6},{l:'Electronics plant',setup:120e9,staff:3000,rev:1.3e9,opex:1.6e9}]},
+  rokok:{n:'Pabrik Rokok Kretek',kind:'retail',where:'any',tier:1,open:[7,16],margin:0.24,blurb:'Clove cigarettes, hand-rolled (SKT) or machine-made (SKM). Tobacco and cloves are most of the cost and excise (cukai) leaves a thin margin, so buying leaf from your own farms pays. Kudus, Kediri and Malang are the kretek towns.',
+    lv:[{l:'Hand-rolling workshop (SKT)',setup:300e6,staff:40,rev:6e6,opex:4e6},{l:'Kretek factory',setup:3e9,staff:300,rev:45e6,opex:30e6},{l:'Machine plant (SKM)',setup:40e9,staff:600,rev:250e6,opex:250e6}]},
   wisata:{n:'Penginapan & Wisata',kind:'retail',where:'any',open:[0,24],margin:0.5,blurb:'Rooms for travellers anywhere; in tourist regencies, tours and resorts. Rich margins, hit hard by any shock.',
     lv:[{l:'Homestay, 4 rooms',setup:60e6,staff:2,rev:400e3,opex:1.5e6},{l:'Guesthouse, 16 rooms',setup:300e6,staff:8,rev:1.8e6,opex:6e6},{l:'Boutique resort',setup:1.5e9,staff:30,rev:8e6,opex:30e6}]},
   logistik:{n:'Jasa Angkutan',kind:'retail',where:'any',open:[6,22],margin:0.3,blurb:'Trucks and heavy equipment. Busiest near ports, mines and plantations.',
@@ -146,6 +148,7 @@ function retailMult(t,reg){
     case 'sepatu': return up?1.3:T==='M'?1:0.8;
     case 'plastik': return up?1.35:T==='M'?1.05:T==='K'?0.95:0.7;
     case 'elektronik': return up?1.4:T==='M'?0.85:T==='K'?0.75:0.5;
+    case 'rokok': return up?1.3:T==='M'?0.9:1;
     case 'logistik': return up?1.35:0.8;
     case 'konsultan_ti': return T==='M'?1.25:T==='K'?0.9:T==='B'?0.55:0.4;
     case 'spbu': return T==='R'?1.15:T==='M'?0.95:1;
@@ -215,11 +218,11 @@ for(const t in MFG_HUB) for(const id of MFG_HUB[t]) if(REG[id]&&!REG[id].boost.i
 const PEMILU=[20040405,20090409,20140409,20190417,20240214];
 const H_USD05=hOf(2005,0,3,0);
 // Price level of a business's sales relative to 2005. Prices follow incomes, and the part of the margin that pays wages
-// follows the local minimum wage (businesses pass wage rises on). Exports follow the dollar, plus 6% a year for prices and productivity.
+// follows the local minimum wage (businesses pass wage rises on). Exports follow the dollar, plus 7% a year for prices and productivity.
 const H_05=hOf(2005,5,1,0);
-function salesIdx(t,lv,reg,h){ const b=BIZ[t], L=b.lv[lv], r=REG[reg], ls=clamp(L.staff*umr(reg,H_05)*(b.wage||1)*1.06/(L.rev*30*r.dem*b.margin),0,0.9);
-  const dom=(1-ls)*sidx(h)+ls*umr(reg,h)/umr(reg,H_05); if(!b.exp) return dom;
-  return (1-b.exp)*dom+b.exp*usd(h)/usd(H_USD05)*Math.pow(1.06,yfrac(h)-2005); }
+function salesIdx(t,lv,reg,h,e,sat,c){ const b=BIZ[t], L=b.lv[lv], r=REG[reg]; e=e??(b.exp||0); sat=sat??1; const ls=clamp(L.staff*umr(reg,H_05)*(b.wage||1)*1.06/(L.rev*30*r.dem*b.margin),0,0.9);
+  const dom=((1-ls)*sidx(h)+ls*umr(reg,h)/umr(reg,H_05))*sat; if(!e) return dom;
+  return (1-e)*dom+e*usd(h)/usd(H_USD05)*Math.pow(1.07,yfrac(h)-2005)*worldF(h)*(1-(c?expCost(c):0.05)); }
 // Seasonal and event factors: printers ride elections, brick kilns stall in the rain, tofu makers lose margin when imported soybeans spike.
 function mfgF(t,h){
   let f=1;

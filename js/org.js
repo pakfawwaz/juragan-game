@@ -207,7 +207,7 @@ const SECTORS={
   farm:{n:'Livestock & fisheries',t:['lele','ayam','sapi','udang','bandeng','rumput','tangkap']},
   trade:{n:'Retail & fuel distribution',t:['warung','agen_lpg','spbu']},
   food:{n:'Food & hospitality',t:['kuliner','wisata']},
-  craft:{n:'Manufacturing & crafts',t:['konveksi','batik','mebel','tahu','roti','percetakan','bata','sepatu','plastik','elektronik']},
+  craft:{n:'Manufacturing & crafts',t:['konveksi','batik','mebel','tahu','roti','percetakan','bata','sepatu','plastik','elektronik','rokok']},
   logi:{n:'Logistics & transport',t:['logistik']},
   mine:{n:'Mining, oil & gas',t:['batubara','minyak','gas']},
   bank:{n:'Banking',t:['bpr']},
