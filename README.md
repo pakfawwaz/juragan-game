@@ -44,6 +44,12 @@ Set up a company in Hong Kong, Singapore, the British Virgin Islands or Bermuda.
 - Declared companies fall under the CFC rule from 2009: profit kept abroad is taxed as a deemed dividend.
 - An undeclared company escapes Indonesian tax until it is found. The odds rise with the Panama Papers (2016) and automatic exchange of bank data (2018). The 2016-17 tax amnesty offers a way out; whatever is still hidden after it is taxed at 30% plus a 200% penalty.
 
+## Manufacturing
+
+Besides konveksi, batik and mebel there are tofu and tempe makers, bakeries, printers, brick and tile works, shoe and bag makers (Usaha Kecil and up), plastics and packaging (Usaha Kecil and up) and electronics assembly (Usaha Menengah and up). Each has towns where it does best: electronics in Batam and the Bekasi, Karawang and Tangerang estates, shoes in Bandung and Sidoarjo, tofu in Sumedang and Kediri, roof tiles in Majalengka. Printers are busiest before elections, brick kilns slow in the rainy season, tofu makers suffer when soybean prices spike, and exporters gain when the rupiah weakens.
+
+Shop and workshop sales grow with incomes, and the share of the margin that pays wages rises with the local minimum wage, so labour-heavy businesses no longer sink as wages climb.
+
 ## Banking
 
 - **One licence per PT.** A PT holds one BPR licence. To open in another regency you either add a branch office (Kantor Kas, Kantor Cabang) to the existing BPR, which only works inside the province of its head office, or found a separate PT with its own BPR.

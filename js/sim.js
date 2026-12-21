@@ -75,7 +75,7 @@ function step(){
   for(const c of S.C) for(const u of c.units){
     const b=BIZ[u.t]; if(b.kind!=='retail'||u.w<=0||frozenNow(c)) continue;
     if(hr<b.open[0]||hr>=b.open[1]) continue;
-    const daily=b.lv[u.lv].rev*cpi(S.h)*REG[u.reg].dem*staffF(u)*moraleF(u,S.h)*(u.t==='wisata'?1:seasonRetail(S.h))*shockF(u.t,u.reg,S.h)*(u.df||1)*retailMult(u.t,u.reg)*brF(c,u)*bizF(c,u)*mgmtF(c)*(1-leak(c,u))*(1+0.08*fnScore(c,'mkt')/100)*(1+0.04*fnScore(c,'hr')/100);
+    const daily=b.lv[u.lv].rev*salesIdx(u.t,u.lv,u.reg,S.h)*mfgF(u.t,S.h)*REG[u.reg].dem*staffF(u)*moraleF(u,S.h)*(u.t==='wisata'?1:seasonRetail(S.h))*shockF(u.t,u.reg,S.h)*(u.df||1)*retailMult(u.t,u.reg)*brF(c,u)*bizF(c,u)*mgmtF(c)*(1-leak(c,u))*(1+0.08*fnScore(c,'mkt')/100)*(1+0.04*fnScore(c,'hr')/100);
     const rev=daily/(b.open[1]-b.open[0])*Math.max(0.2,1+0.2*rg());
     const cogs=rev*(1-b.margin)*(1-0.04*jobQ(c,'proc'));
     c.cash+=rev-cogs; book(c,'rev',rev); book(c,'cogs',cogs); u.mrev=(u.mrev||0)+rev; const m=um(u); m.rev+=rev; m.cost+=cogs;
@@ -203,7 +203,7 @@ function migrateOrg(c){ c.depts=c.depts||[]; if(!(c.org||[]).length){ delete c.o
 // Compliance risks. What can go wrong, how often and what it costs depend on the company's actual
 // workforce and how hazardous its businesses are, not on its paper size. Statutory fines are the
 // nominal amounts in the law of the day; most of the real cost is the back payment or the fix.
-const HAZ={batubara:1,minyak:1,gas:1,tangkap:1,spbu:0.8,agen_lpg:0.6,mebel:0.6,logistik:0.5,konveksi:0.4,batik:0.4,sawit:0.4,karet:0.3,tembakau:0.3,ayam:0.3,sapi:0.3,udang:0.3};
+const HAZ={plastik:0.5,bata:0.4,percetakan:0.3,sepatu:0.3,elektronik:0.3,tahu:0.2,roti:0.1,batubara:1,minyak:1,gas:1,tangkap:1,spbu:0.8,agen_lpg:0.6,mebel:0.6,logistik:0.5,konveksi:0.4,batik:0.4,sawit:0.4,karet:0.3,tembakau:0.3,ayam:0.3,sapi:0.3,udang:0.3};
 const hazOf=t=>HAZ[t]??(BIZ[t]&&BIZ[t].kind==='cycle'?0.2:0.05); // farms 0.2; shops, eateries, services 0.05
 function workforce(c){ return c.units.reduce((n,u)=>n+u.w,0)+(c.depts||[]).reduce((n,d)=>n+d.staff+(d.head?1:0),0); }
 function corpRisks(c,h){

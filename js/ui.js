@@ -479,7 +479,7 @@ function unitModal(cid,pre){
     const card=k=>{const x=BIZ[k], g=bizGate(c,k), m=x.kind==='retail'?retailMult(k,st.reg):1; return `<button type="button" data-t="${k}" aria-pressed="${k===st.t}" ${g?'style="opacity:.55"':''}><b>${x.n}${isSpec(k,st.reg)||m>1.05?' ★':''}${g?' · locked':''}</b><span>${x.blurb}</span></button>`;};
     const body=el.querySelector('#um-body');
     let econ;
-    if(b.kind==='retail'){ const rev=Lv.rev*cpi(S.h)*r.dem*sp*30; econ=`Expected sales about <b>${rp(rev)}</b> a month at ${pc(b.margin,0)} gross margin, rent and utilities ${rp(Lv.opex*cpi(S.h)*r.land)} a month.`; }
+    if(b.kind==='retail'){ const rev=Lv.rev*salesIdx(st.t,0,st.reg,S.h)*mfgF(st.t,S.h)*r.dem*sp*30; econ=`Expected sales about <b>${rp(rev)}</b> a month at ${pc(b.margin,0)} gross margin, rent and utilities ${rp(Lv.opex*cpi(S.h)*r.land)} a month.`; }
     else { const p=commodityPrice(st.t,S.h+b.cycle*24), inp=Lv.input*cpi(S.h)*(b.land?landAdj(st.reg):1), kg=Lv.yield*sp; econ=`Each ${b.cycle}-day cycle costs about <b>${rp(inp)}</b> in inputs and yields around ${NF.format(Math.round(kg))} ${unitOf(b)} of ${b.prod}. At today's price outlook (${rp(p,true)}/${unitOf(b)}${b.usd?`, from about US$ ${NF.format(Math.round(tblAt(USDP[b.usd],S.h)))} on world markets`:''}) that is <b>${rp(kg*p)}</b> before wages. Failure risk ${pc(b.fail,0)} per cycle.`; }
     body.innerHTML=`
       <div class="fields">

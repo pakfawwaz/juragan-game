@@ -7,12 +7,26 @@ const BIZ={
     lv:[{l:'Warung',setup:12e6,staff:1,rev:550e3,opex:750e3},{l:'Toko kelontong',setup:45e6,staff:2,rev:1.6e6,opex:1.9e6},{l:'Minimarket',setup:250e6,staff:6,rev:6.5e6,opex:7e6}]},
   kuliner:{n:'Rumah Makan',kind:'retail',where:'any',open:[9,21],margin:0.25,blurb:'Local cooking. Every regency eats; famous regional cuisines draw more.',
     lv:[{l:'Warung makan',setup:20e6,staff:2,rev:450e3,opex:1.2e6},{l:'Rumah makan',setup:90e6,staff:5,rev:1.6e6,opex:4e6},{l:'Restoran',setup:400e6,staff:14,rev:5.5e6,opex:14e6}]},
-  konveksi:{n:'Konveksi',kind:'retail',where:'any',open:[8,17],margin:0.25,blurb:'Garment workshop sewing uniforms and ready-to-wear for wholesalers.',
+  konveksi:{n:'Konveksi',kind:'retail',where:'any',open:[8,17],margin:0.3,blurb:'Garment workshop sewing uniforms and ready-to-wear for wholesalers.',
     lv:[{l:'6 sewing machines',setup:30e6,staff:4,rev:520e3,opex:1.2e6},{l:'Workshop, 25 machines',setup:150e6,staff:14,rev:2.2e6,opex:4.5e6},{l:'Garment plant',setup:900e6,staff:60,rev:10e6,opex:20e6}]},
-  batik:{n:'Usaha Batik',kind:'retail',where:'any',open:[8,17],margin:0.35,blurb:'Batik cap and tulis workshop with a showroom. Sells best in the old batik towns.',
+  batik:{n:'Usaha Batik',kind:'retail',where:'any',open:[8,17],margin:0.37,blurb:'Batik cap and tulis workshop with a showroom. Sells best in the old batik towns.',
     lv:[{l:'Batik cap workshop',setup:25e6,staff:3,rev:380e3,opex:1e6},{l:'Workshop and showroom',setup:120e6,staff:8,rev:1.5e6,opex:4e6},{l:'Batik house, exporting',setup:500e6,staff:25,rev:5.2e6,opex:12e6}]},
-  mebel:{n:'Mebel Kayu',kind:'retail',where:'any',open:[8,17],margin:0.3,blurb:'Teak and mahogany furniture for local buyers and exporters. Strongest in the carving towns.',
+  mebel:{n:'Mebel Kayu',kind:'retail',where:'any',open:[8,17],margin:0.34,blurb:'Teak and mahogany furniture for local buyers and exporters. Strongest in the carving towns.',
     lv:[{l:'Carpentry shed',setup:30e6,staff:3,rev:400e3,opex:1e6},{l:'Furniture workshop',setup:150e6,staff:10,rev:1.8e6,opex:4e6},{l:'Export factory',setup:700e6,staff:35,rev:7e6,opex:14e6}]},
+  tahu:{n:'Pabrik Tahu & Tempe',kind:'retail',where:'any',open:[4,14],margin:0.3,blurb:'Soybeans in, tofu and tempe out before dawn for the morning markets. Every town eats it; imported soybean price spikes squeeze the margin.',
+    lv:[{l:'Home industry',setup:15e6,staff:2,rev:270e3,opex:0.6e6},{l:'Small factory',setup:80e6,staff:8,rev:1.35e6,opex:2.5e6},{l:'Tofu factory with boilers',setup:500e6,staff:30,rev:6.8e6,opex:10e6}]},
+  roti:{n:'Pabrik Roti',kind:'retail',where:'any',open:[5,19],margin:0.35,blurb:'Bread and cakes for warungs, schools and minimarkets. Strongest in towns and cities.',
+    lv:[{l:'Home bakery',setup:20e6,staff:2,rev:280e3,opex:0.8e6},{l:'Bakery with oven line',setup:120e6,staff:8,rev:1.6e6,opex:3e6},{l:'Bread factory',setup:1.2e9,staff:45,rev:12e6,opex:25e6}]},
+  percetakan:{n:'Percetakan',kind:'retail',where:'any',open:[8,20],margin:0.35,blurb:'Printing for offices, schools and campaigns. Busiest in the months before an election.',
+    lv:[{l:'Screen printing & copy shop',setup:25e6,staff:2,rev:300e3,opex:1e6},{l:'Offset printer',setup:250e6,staff:10,rev:2.6e6,opex:5e6},{l:'Printing & packaging plant',setup:1.5e9,staff:50,rev:14e6,opex:25e6}]},
+  bata:{n:'Batu Bata & Genteng',kind:'retail',where:'any',open:[6,16],margin:0.4,blurb:'Bricks and roof tiles for local builders. Cheap land and labour suit the countryside; bricks dry in the sun, so the rainy season slows the kilns.',
+    lv:[{l:'Brick kiln',setup:10e6,staff:3,rev:190e3,opex:0.3e6},{l:'Brick and tile works',setup:70e6,staff:12,rev:1.05e6,opex:1.5e6},{l:'Mechanised press plant',setup:600e6,staff:35,rev:6.5e6,opex:10e6}]},
+  sepatu:{n:'Sepatu & Tas',kind:'retail',where:'any',tier:1,exp:0.4,open:[8,17],margin:0.3,blurb:'Shoes and bags for the home market and for export. A weak rupiah lifts the export side. Strongest in the leather and footwear towns.',
+    lv:[{l:'Footwear workshop',setup:60e6,staff:6,rev:0.82e6,opex:1.5e6},{l:'Shoe factory',setup:400e6,staff:40,rev:5.4e6,opex:8e6},{l:'Export plant',setup:3e9,staff:400,rev:50e6,opex:60e6}]},
+  plastik:{n:'Pabrik Plastik & Kemasan',kind:'retail',where:'any',tier:1,wage:1.1,open:[7,19],margin:0.22,blurb:'Injection-moulded goods and packaging for food and consumer makers. Capital-heavy, few workers, best near the industrial belts.',
+    lv:[{l:'Injection moulding shop',setup:150e6,staff:5,rev:1.8e6,opex:3e6},{l:'Packaging factory',setup:1e9,staff:30,rev:12e6,opex:15e6},{l:'Film and packaging plant',setup:6e9,staff:120,rev:70e6,opex:80e6}]},
+  elektronik:{n:'Perakitan Elektronik',kind:'retail',where:'any',tier:2,wage:1.2,exp:0.7,open:[7,19],margin:0.21,blurb:'Contract assembly of electronics, mostly for export. Huge volumes on a thin margin; the rupiah decides a good year. Belongs in Batam and the Jakarta industrial estates.',
+    lv:[{l:'Assembly line (EMS)',setup:5e9,staff:150,rev:50e6,opex:80e6},{l:'Contract manufacturer',setup:25e9,staff:700,rev:260e6,opex:350e6},{l:'Electronics plant',setup:120e9,staff:3000,rev:1.3e9,opex:1.6e9}]},
   wisata:{n:'Penginapan & Wisata',kind:'retail',where:'any',open:[0,24],margin:0.5,blurb:'Rooms for travellers anywhere; in tourist regencies, tours and resorts. Rich margins, hit hard by any shock.',
     lv:[{l:'Homestay, 4 rooms',setup:60e6,staff:2,rev:400e3,opex:1.5e6},{l:'Guesthouse, 16 rooms',setup:300e6,staff:8,rev:1.8e6,opex:6e6},{l:'Boutique resort',setup:1.5e9,staff:30,rev:8e6,opex:30e6}]},
   logistik:{n:'Jasa Angkutan',kind:'retail',where:'any',open:[6,22],margin:0.3,blurb:'Trucks and heavy equipment. Busiest near ports, mines and plantations.',
@@ -126,6 +140,12 @@ function retailMult(t,reg){
     case 'batik': case 'mebel': return up?1.4:0.75;
     case 'konveksi': return up?1.35:T==='M'?1:0.8;
     case 'kuliner': return up?1.3:1;
+    case 'tahu': case 'roti': return up?1.25:T==='M'?1.1:T==='K'?1:0.85;
+    case 'percetakan': return up?1.3:T==='M'?1.25:T==='K'?1:0.65;
+    case 'bata': return up?1.35:T==='M'?0.7:T==='B'?1.1:0.9;
+    case 'sepatu': return up?1.3:T==='M'?1:0.8;
+    case 'plastik': return up?1.35:T==='M'?1.05:T==='K'?0.95:0.7;
+    case 'elektronik': return up?1.4:T==='M'?0.85:T==='K'?0.75:0.5;
     case 'logistik': return up?1.35:0.8;
     case 'konsultan_ti': return T==='M'?1.25:T==='K'?0.9:T==='B'?0.55:0.4;
     case 'spbu': return T==='R'?1.15:T==='M'?0.95:1;
@@ -188,3 +208,24 @@ function defaultBoard(c){
   return b;
 }
 
+
+/* ---------- Manufacturing: industrial hubs, the export rupiah, elections, rain and soybeans */
+const MFG_HUB={elektronik:['2171','3216','3215','3603'],sepatu:['3273','3515','3603','3671'],plastik:['3603','3216','3515','3525','3671'],tahu:['3211','3571','3506'],bata:['3210'],percetakan:['3171','3578','3273']};
+for(const t in MFG_HUB) for(const id of MFG_HUB[t]) if(REG[id]&&!REG[id].boost.includes(t)) REG[id].boost.push(t);
+const PEMILU=[20040405,20090409,20140409,20190417,20240214];
+const H_USD05=hOf(2005,0,3,0);
+// Price level of a business's sales relative to 2005. Prices follow incomes, and the part of the margin that pays wages
+// follows the local minimum wage (businesses pass wage rises on). Exports follow the dollar, plus 6% a year for prices and productivity.
+const H_05=hOf(2005,5,1,0);
+function salesIdx(t,lv,reg,h){ const b=BIZ[t], L=b.lv[lv], r=REG[reg], ls=clamp(L.staff*umr(reg,H_05)*(b.wage||1)*1.06/(L.rev*30*r.dem*b.margin),0,0.9);
+  const dom=(1-ls)*sidx(h)+ls*umr(reg,h)/umr(reg,H_05); if(!b.exp) return dom;
+  return (1-b.exp)*dom+b.exp*usd(h)/usd(H_USD05)*Math.pow(1.06,yfrac(h)-2005); }
+// Seasonal and event factors: printers ride elections, brick kilns stall in the rain, tofu makers lose margin when imported soybeans spike.
+function mfgF(t,h){
+  let f=1;
+  const k=keyH(h), m=dOf(h).getUTCMonth();
+  if(t==='percetakan'&&PEMILU.some(e=>k<e&&hK(e)-h<120*24)) f*=1.6;
+  if(t==='bata') f*=m===11||m<=2?0.7:m>=5&&m<=8?1.15:1;
+  if(t==='tahu'&&((k>=20080101&&k<20080401)||(k>=20120701&&k<20121001)||(k>=20130901&&k<20131101))) f*=0.75;
+  return f;
+}
