@@ -75,7 +75,7 @@ function step(){
   for(const c of S.C) for(const u of c.units){
     const b=BIZ[u.t]; if(b.kind!=='retail'||u.w<=0||frozenNow(c)) continue;
     if(hr<b.open[0]||hr>=b.open[1]) continue;
-    const daily=b.lv[u.lv].rev*cpi(S.h)*REG[u.reg].dem*staffF(u)*moraleF(u,S.h)*(u.t==='wisata'?1:seasonRetail(S.h))*shockF(u.t,u.reg,S.h)*(u.df||1)*retailMult(u.t,u.reg)*bizF(c,u)*mgmtF(c)*(1-leak(c,u))*(1+0.08*fnScore(c,'mkt')/100)*(1+0.04*fnScore(c,'hr')/100);
+    const daily=b.lv[u.lv].rev*cpi(S.h)*REG[u.reg].dem*staffF(u)*moraleF(u,S.h)*(u.t==='wisata'?1:seasonRetail(S.h))*shockF(u.t,u.reg,S.h)*(u.df||1)*retailMult(u.t,u.reg)*brF(c,u)*bizF(c,u)*mgmtF(c)*(1-leak(c,u))*(1+0.08*fnScore(c,'mkt')/100)*(1+0.04*fnScore(c,'hr')/100);
     const rev=daily/(b.open[1]-b.open[0])*Math.max(0.2,1+0.2*rg());
     const cogs=rev*(1-b.margin)*(1-0.04*jobQ(c,'proc'));
     c.cash+=rev-cogs; book(c,'rev',rev); book(c,'cogs',cogs); u.mrev=(u.mrev||0)+rev; const m=um(u); m.rev+=rev; m.cost+=cogs;
@@ -145,7 +145,7 @@ function monthClose(y,m){
       const L=BIZ[u.t].lv[u.lv];
       const ox=L.opex*cpi(h)*REG[u.reg].land*(1-0.05*jobQ(c,'ga')); c.cash-=ox; book(c,'opex',ox);
       const mc=monCost(c,u); c.cash-=mc; book(c,'mon',mc);
-      if(u.t==='bpr'){ const yy=yearOf(h), crisis=(yy===2008||yy===2009||yy===2020||yy===2021)?2:1; if(rnd()<0.05*crisis*(1-0.5*jobQ(c,'risk'))*(1-0.4*fnScore(c,'fin')/100)){ const bl=Math.round(u.cap*(0.02+0.06*rnd())); c.cash-=bl; book(c,'loss',bl); um(u).cost+=bl; logm(`${coName(c)} · BPR in ${REG[u.reg].n}: a batch of loans went bad (kredit macet). Write-off ${rp(bl)}. Risk management and a strong finance team reduce this.`,'bad'); } }
+      if(BANKT[u.t]){ const yy=yearOf(h), crisis=(yy===2008||yy===2009||yy===2020||yy===2021)?2:1; if(rnd()<BANKT[u.t]*crisis*(1-0.5*jobQ(c,'risk'))*(1-0.4*fnScore(c,'fin')/100)){ const bl=Math.round(u.cap*(0.02+0.06*rnd())); c.cash-=bl; book(c,'loss',bl); um(u).cost+=bl; logm(`${coName(c)} · ${BIZ[u.t].n.split(' (')[0]} in ${REG[u.reg].n}: a batch of loans went bad (kredit macet). Write-off ${rp(bl)}. Risk management and a strong finance team reduce this.`,'bad'); } }
       const dp=Math.min(u.book,u.cap*(BIZ[u.t].depr??1)/48); if(dp>0){ u.book-=dp; book(c,'dep',dp); }
       if(u.w>0 && u.sal<umr(u.reg,h) && rnd()<0.07*(1-0.8*fnScore(c,'hr')/100)){
         const short=(umr(u.reg,h)-u.sal)*u.w*6, fine=Math.round(short*1.1);
@@ -245,6 +245,7 @@ function livingCost(h){ return 1.5e6*cpi(h)*(0.55+0.45*umr(S.home,h)/umr('3171',
 function yearClose(y){
   for(const c of S.C){
     if(isOff(c)){ offYearClose(c,y); continue; }
+    bankYear(c,y);
     let taxable=c.ytd.tn;
     if(c.ytd.mfee>0.05*c.ytd.rev&&c.form!=='UD'){ const ex=c.ytd.mfee-0.05*c.ytd.rev; taxable+=ex; logm(`${coName(c)}: the tax office treats ${rp(ex)} of management fees above 5% of revenue as non-deductible for ${y} (koreksi fiskal).`,'bad'); }
     let tax=0;
@@ -276,7 +277,7 @@ function payroll(){
     let brd=0; for(const {p} of allPeople(c)) brd+=p.sal;
     const me=c.dir>0&&onBoard(c,'P')?c.dir:0, tot=staff+brd+me;
     if(tot<=0) continue;
-    c.cash-=tot; book(c,'wage',tot);
+    c.cash-=tot; book(c,'wage',tot); payrollFloat(c,tot);
     if(me){ S.P.cash+=me-pph21(S.h,me); srcAdd(S.P,'sal:'+c.id,me-pph21(S.h,me)); }
     logm(`Gajian at ${coName(c)}: ${rp(tot)}${staff?`, staff and teams ${rp(staff)} incl. ${(br*100).toLocaleString('id-ID')}% employer social security`:''}${brd?`, board and management ${rp(brd)}`:''}${me?`, your pay ${rp(me-pph21(S.h,me))} net of PPh 21`:''}.`);
   }
@@ -449,7 +450,7 @@ function addUnit(cid,t,reg){
   const c=acct(cid), b=BIZ[t], L=b.lv[0];
   if(isOff(c)) return `${coName(c)} is a company abroad and cannot run a business in Indonesia. Found an Indonesian PT owned by it instead.`;
   if(!allowed(t,reg)) return `${b.n} is not possible in ${REG[reg].n}. ${whyNot(t)}.`;
-  { const g=bizGate(c,t); if(g) return g; }
+  { const g=bizGate(c,t,reg); if(g) return g; }
   const cost=L.setup*cpi(S.h)*landAdj(reg);
   if(c.cash<cost) return `${coName(c)} needs ${rp(cost)} in its account. Inject capital or take a loan first.`;
   c.cash-=cost;
@@ -465,7 +466,7 @@ function companyOwners(c){ return Object.entries(c.own).filter(([,v])=>v>0).map(
 function distributable(c){
   if(c.form==='UD') return Math.max(0,c.cash);
   if(c.form==='CV') return Math.max(0,Math.min(c.cash,c.retained));
-  return Math.max(0,Math.min(c.cash,c.retained-(c.reserve||0)));
+  return Math.max(0,Math.min(c.cash,c.retained-(c.reserve||0),bankFree(c)));
 }
 function payDividend(c,amt){
   const max=distributable(c); if(!(amt>0)) return 'Enter an amount.';

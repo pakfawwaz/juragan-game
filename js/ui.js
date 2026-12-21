@@ -230,7 +230,7 @@ function unitCard(c,u){
     ? L(()=>{ const hr=dOf(S.h).getUTCHours(); if(u.w<=0) return ['Closed: no staff','down']; return [(hr>=b.open[0]&&hr<b.open[1]?'Open now':'Closed for the night')+' · sales this month '+rp(u.mrev||0),'']; })
     : L(()=> u.ph==='grow' ? [`Growing · day ${u.d} of ${b.cycle} · inputs ${rp(u.inCost||0)}`,''] : [u.wait?'Idle: waiting for money in the company account to restock':'Idle', u.wait?'down':'muted']);
   return `<div class="unit">
-    <div><h4>${b.n} · ${Lv.l} ${boostChip(u.t,u.reg)} ${LH(()=>{ const f=bizF(c,u); return f<0.85?`<span class="chip bad">No ${SECTORS[SEC_OF[u.t]].n} team</span>`:f<0.95&&!jobQ(c,'bz_'+SEC_OF[u.t])?`<span class="chip warn">Main line run by the board · 90%</span>`:''; },'span')}</h4><div class="meta">${REG[u.reg].n}, ${esc(provOf(u.reg))} · needs ${Lv.staff} worker${Lv.staff>1?'s':''} · UMR here ${L(()=>rp(umr(u.reg,S.h),true))}</div>
+    <div><h4>${b.n} · ${Lv.l} ${boostChip(u.t,u.reg)}${b.branchOf&&brF(c,u)<1?`<span class="chip bad">No ${BIZ[b.branchOf].n.split(' (')[0]} head office in this company · ×0,6</span>`:''} ${LH(()=>{ const f=bizF(c,u); return f<0.85?`<span class="chip bad">No ${SECTORS[SEC_OF[u.t]].n} team</span>`:f<0.95&&!jobQ(c,'bz_'+SEC_OF[u.t])?`<span class="chip warn">Main line run by the board · 90%</span>`:''; },'span')}</h4><div class="meta">${REG[u.reg].n}, ${esc(provOf(u.reg))} · needs ${Lv.staff} worker${Lv.staff>1?'s':''} · UMR here ${L(()=>rp(umr(u.reg,S.h),true))}</div>
       <div class="meta">${L(()=>{const o=officeFor(c,u.reg);return `Monitoring ${rp(monCost(c,u))}/month from ${officeName(c,o)}${o.d?', '+NF.format(o.d)+' km':''} · leakage ${pc(leak(c,u),1)}`;})}</div>
       <div class="meta">${status}</div>
       <div class="meta">${L(()=>{const t=unitT12(u); if(!t.n) return 'No full month of results yet'; const nr=spinReady(u); return [`Last ${t.n} month${t.n>1?'s':''}: net ${rp(t.net)}${c.form==='PT'?(nr?' · not ready to spin off':' · successful: ready to spin off'):''}`, t.net<0?'down':!nr&&c.form==='PT'?'up':''];})}</div>
@@ -244,6 +244,7 @@ function unitCard(c,u){
       ${b.kind==='cycle'?`<label class="check"><input type="checkbox" data-chg="auto" data-id="${c.id}" data-u="${u.id}" ${u.auto?'checked':''}> Auto-restock</label>`:''}
       ${b.kind==='cycle'&&u.ph!=='grow'?`<button class="btn sm" data-act="startcyc" data-id="${c.id}" data-u="${u.id}">Start cycle (${rp(Lv.input*cpi(S.h)*(b.land?landAdj(u.reg):1))})</button>`:''}
       ${up!=null?`<button class="btn sm" data-act="upgrade" data-id="${c.id}" data-u="${u.id}">Expand to ${b.lv[u.lv+1].l} (${rp(up)})</button>`:''}
+      ${u.t==='bpr'?`<button class="btn sm pri" data-act="tobank" data-id="${c.id}">Convert to Bank Umum…</button>`:''}
       <button class="btn sm ${c.form==='PT'&&!spinReady(u)?'pri':''}" data-act="spin" data-id="${c.id}" data-u="${u.id}">Spin off as subsidiary</button>
       <button class="btn sm" data-act="inb" data-id="${c.id}" data-u="${u.id}">Inbreng to…</button>
       <button class="btn sm bad" data-act="sellunit" data-id="${c.id}" data-u="${u.id}">Sell</button>
@@ -398,7 +399,7 @@ function closeModal(){ document.getElementById('scrim')?.remove(); clearLive('b'
 function askConfirm(text,ok,fn){ openModal('Please confirm',`<p>${text}</p><div class="btns"><button class="btn bad" id="cf-ok">${esc(ok)}</button><button class="btn" data-act="close">Cancel</button></div>`,el=>{ el.querySelector('#cf-ok').onclick=()=>{ closeModal(); fn(); }; }); }
 function err(msg){ if(typeof msg==='string'&&msg){ alertBox(msg); return true; } return false; }
 
-function foundModal(parent){
+function foundModal(parent,next){
   const h=S.h, law=lawPT(h);
   const owners=[{id:"P"},...S.C.filter(c=>c.form==="PT"||isOff(c))];
   const home=parent?acct(parent).reg:S.home;
@@ -463,17 +464,17 @@ function foundModal(parent){
     body.querySelector('#fm-go').onclick=()=>{
       keep();
       const o={form:st.form,owner:st.owner,name:st.name,capital:st.cap,pct:st.pct,partner:st.partner,reg:st.reg,dir:st.dir,kom:st.kom};
-      if(err(foundCompany(o))) return; closeModal(); S.tab='biz'; render();
+      if(err(foundCompany(o))) return; closeModal(); S.tab='biz'; render(); if(next) unitModal(S.sel.co,next);
     };
   };
   openModal(parent?'Found a subsidiary':'Found a company','<div id="fm-body" style="display:flex;flex-direction:column;gap:12px"></div>',draw);
 }
-function unitModal(cid){
-  const c=acct(cid); const st={reg:c.reg,p:REG[c.reg].prov,t:null};
+function unitModal(cid,pre){
+  const c=acct(cid), r0=pre&&pre.reg||c.reg; const st={reg:r0,p:REG[r0].prov,t:pre&&pre.t||null};
   const draw=el=>{
-    const r=REG[st.reg], keys=Object.keys(BIZ), ok=keys.filter(t=>allowed(t,st.reg)), free=ok.filter(t=>!bizGate(c,t));
+    const r=REG[st.reg], keys=Object.keys(BIZ).filter(t=>!BIZ[t].convOnly&&(!BIZ[t].branchOf||c.units.some(u=>u.t===BIZ[t].branchOf))), ok=keys.filter(t=>allowed(t,st.reg)), free=ok.filter(t=>!bizGate(c,t));
     if(!st.t||!ok.includes(st.t)) st.t=free.find(t=>isSpec(t,st.reg))||free[0]||ok[0];
-    const b=BIZ[st.t], Lv=b.lv[0], sp=b.kind==='retail'?retailMult(st.t,st.reg):isSpec(st.t,st.reg)?SPEC_BONUS:1, cost=Lv.setup*cpi(S.h)*landAdj(st.reg), wage=Math.round(umr(st.reg,S.h)*(b.wage||1)/1000)*1000, d=km(c.reg,st.reg), gate=bizGate(c,st.t);
+    const b=BIZ[st.t], Lv=b.lv[0], sp=b.kind==='retail'?retailMult(st.t,st.reg):isSpec(st.t,st.reg)?SPEC_BONUS:1, cost=Lv.setup*cpi(S.h)*landAdj(st.reg), wage=Math.round(umr(st.reg,S.h)*(b.wage||1)/1000)*1000, d=km(c.reg,st.reg), gate=bizGate(c,st.t,st.reg);
     const GRP=[['Shops & services',t=>!BIZ[t].tier&&BIZ[t].kind==='retail'],['Farming, fishing & plantations',t=>!BIZ[t].tier&&BIZ[t].kind==='cycle'],['Medium businesses · Usaha Kecil and up',t=>BIZ[t].tier===1],['Large businesses · Usaha Menengah and up',t=>BIZ[t].tier===2]];
     const card=k=>{const x=BIZ[k], g=bizGate(c,k), m=x.kind==='retail'?retailMult(k,st.reg):1; return `<button type="button" data-t="${k}" aria-pressed="${k===st.t}" ${g?'style="opacity:.55"':''}><b>${x.n}${isSpec(k,st.reg)||m>1.05?' ★':''}${g?' · locked':''}</b><span>${x.blurb}</span></button>`;};
     const body=el.querySelector('#um-body');
@@ -489,6 +490,7 @@ function unitModal(cid){
       ${GRP.map(([lab,f])=>{const ks=ok.filter(f); return ks.length?`<div class="eyebrow">${lab}</div><div class="biz-pick" role="group" aria-label="${lab}">${ks.map(card).join('')}</div>`:'';}).join('')}
       <p class="note">★ marks this regency's specialties and strong local markets. Shops and services open anywhere; how well they sell depends on the regency. ${keys.length-ok.length} resource businesses need farmland or the resource itself; the Regions tab shows where.</p>
       ${gate?`<p class="note warn">${esc(gate)}</p>`:''}
+      ${st.t==='bpr'&&hasBPR(c)?`<div class="btns">${bankGate(c,'bpr_kc',st.reg)?'':`<button class="btn" id="um-kc">Open a branch here instead</button>`}<button class="btn" id="um-sep">Found a separate PT for a new BPR</button></div>`:''}
       <div class="rows">
         <div class="row"><span class="k">Setup (${Lv.l})</span><span class="v">${rp(cost)}</span></div>
         <div class="row"><span class="k">Workers needed</span><span class="v">${NF.format(Lv.staff)} × ${rp(wage,true)}${b.wage?` (${String(b.wage).replace('.',',')}× UMR)`:''}</span></div>
@@ -504,6 +506,7 @@ function unitModal(cid){
     body.querySelector('#um-prov').onchange=e=>{ st.p=e.target.value; st.reg=regsIn(st.p)[0]; draw(el); };
     body.querySelector('#um-reg').onchange=e=>{ st.reg=e.target.value; draw(el); };
     body.querySelector('#um-go').onclick=()=>{ if(err(addUnit(cid,st.t,st.reg))) return; closeModal(); render(); };
+    { const kc=body.querySelector('#um-kc'), sp=body.querySelector('#um-sep'); if(kc) kc.onclick=()=>{ st.t='bpr_kc'; draw(el); }; if(sp) sp.onclick=()=>{ const reg=st.reg; closeModal(); foundModal(undefined,{t:'bpr',reg}); }; }
   };
   openModal(`Open a business · ${coName(c)}`,'<div id="um-body" style="display:flex;flex-direction:column;gap:12px"></div>',draw);
 }

@@ -61,6 +61,12 @@ const BIZ={
     lv:[{l:'Agency, 30 placed',setup:50e6,staff:2,rev:1.2e6,opex:1e6},{l:'Agency, 150 placed',setup:300e6,staff:8,rev:6e6,opex:4e6},{l:'National firm, 800 placed',setup:2e9,staff:30,rev:30e6,opex:18e6}]},
   bpr:{n:'BPR (Bank Perkreditan Rakyat)',kind:'retail',where:'any',tier:2,pt:true,ptWhy:'UU 7/1992 on Banking',depr:0.15,wage:2,open:[8,16],margin:0.45,blurb:'A rural bank lending to traders and farmers. Steady interest income, but bad loans come in waves. Strong finance and risk teams keep them down.',
     lv:[{l:'BPR, 1 office',setup:5e9,staff:12,rev:8e6,opex:25e6},{l:'BPR, 4 branches',setup:15e9,staff:35,rev:26e6,opex:70e6},{l:'BPR network, 15 branches',setup:60e9,staff:120,rev:110e6,opex:280e6}]},
+  bpr_kc:{n:'BPR branch office',kind:'retail',where:'any',tier:2,pt:true,ptWhy:'UU 7/1992 on Banking',branchOf:'bpr',depr:0.15,wage:2,open:[8,16],margin:0.45,blurb:'A branch of the company\'s BPR. No new licence or capital, but a BPR may only open branches in the province of its head office.',
+    lv:[{l:'Kantor Kas (cash office)',setup:400e6,staff:3,rev:0.9e6,opex:3e6},{l:'Kantor Cabang',setup:1.5e9,staff:10,rev:3e6,opex:8e6},{l:'Kantor Cabang with ATMs',setup:4e9,staff:25,rev:8e6,opex:20e6}]},
+  bank:{n:'Bank Umum (commercial bank)',kind:'retail',where:'any',tier:2,pt:true,ptWhy:'UU 7/1992 on Banking',convOnly:true,depr:0.12,wage:2.5,open:[8,16],margin:0.5,blurb:'A commercial bank with a national licence: current accounts, clearing, payroll for any employer, branches anywhere in Indonesia. Only reachable by converting a BPR.',
+    lv:[{l:'Head office (Kantor Pusat)',setup:100e9,staff:150,rev:160e6,opex:450e6},{l:'Regional bank, 40 offices',setup:500e9,staff:600,rev:800e6,opex:2e9},{l:'National bank, 300 offices',setup:3e12,staff:3500,rev:5e9,opex:12e9}]},
+  bank_kc:{n:'Bank branch office',kind:'retail',where:'any',tier:2,pt:true,ptWhy:'UU 7/1992 on Banking',branchOf:'bank',depr:0.12,wage:2.5,open:[8,16],margin:0.5,blurb:'A branch of the company\'s commercial bank, anywhere in Indonesia. Cities bring the most deposits and borrowers.',
+    lv:[{l:'Kantor Cabang Pembantu',setup:3e9,staff:12,rev:6.5e6,opex:12e6},{l:'Kantor Cabang',setup:15e9,staff:40,rev:28e6,opex:50e6},{l:'Regional office',setup:60e9,staff:150,rev:110e6,opex:200e6}]},
   batubara:{n:'Tambang Batu Bara',kind:'cycle',where:'spec',tier:2,wage:1.8,cycle:30,usd:'batubara',take:0.6,unit:'ton',vol:0.08,fail:0.03,prod:'thermal coal',blurb:'An IUP coal concession. Sold monthly at world prices in dollars: a fortune in 2008, 2011 and 2022, losses when the price slumps.',
     lv:[{l:'Small pit (IUP)',setup:25e9,staff:60,input:4.8e9,yield:20000,opex:300e6},{l:'1 Mt a year',setup:120e9,staff:250,input:20e9,yield:85000,opex:1.2e9},{l:'Large concession',setup:600e9,staff:1200,input:95e9,yield:420000,opex:5e9}]},
   minyak:{n:'Sumur Minyak (KSO)',kind:'cycle',where:'spec',tier:2,wage:2,cycle:30,usd:'minyak',take:0.5,unit:'barrel',vol:0.06,fail:0.04,prod:'crude oil',blurb:'An operating cooperation (KSO) with Pertamina on old wells. Paid at the dollar oil price after the state share.',
@@ -125,7 +131,8 @@ function retailMult(t,reg){
     case 'spbu': return T==='R'?1.15:T==='M'?0.95:1;
     case 'agen_lpg': return T==='M'?0.9:1.05;
     case 'alihdaya': return T==='M'?1.3:T==='K'?1:0.6;
-    case 'bpr': return T==='M'?0.9:1.1;
+    case 'bpr': case 'bpr_kc': return T==='M'?0.9:1.1;
+    case 'bank': case 'bank_kc': return T==='M'?1.25:T==='K'?1:0.7;
   }
   return 1;
 }
@@ -141,10 +148,11 @@ function specChips(r){
   return [...a,...b].join(' ')||'<span class="muted">no particular specialty</span>';
 }
 const TIER_N=['','Medium business','Large business'];
-function bizGate(c,t){
+function bizGate(c,t,reg){
   const b=BIZ[t];
   if(b.from&&keyH(S.h)<b.from) return `${b.n} only becomes possible from ${fkey(b.from)}${b.fromWhy?': '+b.fromWhy:''}.`;
   if(b.pt&&c.form!=='PT') return `${b.n} must be owned by a full PT (${b.ptWhy}). ${coName(c)} is a ${FORMS[c.form].n}.`;
+  { const g=bankGate(c,t,reg); if(g) return g; }
   if((b.tier||0)>(c.level||0)) return `${b.n} is a ${TIER_N[b.tier].toLowerCase()}: it needs a Usaha ${LEVELS[b.tier].n} or bigger to win the licences and bank financing. ${coName(c)} is a Usaha ${SZ(c).n}. ${nextLevelText(c)}`;
   return null;
 }

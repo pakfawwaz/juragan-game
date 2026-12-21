@@ -44,6 +44,12 @@ Set up a company in Hong Kong, Singapore, the British Virgin Islands or Bermuda.
 - Declared companies fall under the CFC rule from 2009: profit kept abroad is taxed as a deemed dividend.
 - An undeclared company escapes Indonesian tax until it is found. The odds rise with the Panama Papers (2016) and automatic exchange of bank data (2018). The 2016-17 tax amnesty offers a way out; whatever is still hidden after it is taxed at 30% plus a 200% penalty.
 
+## Banking
+
+- **One licence per PT.** A PT holds one BPR licence. To open in another regency you either add a branch office (Kantor Kas, Kantor Cabang) to the existing BPR, which only works inside the province of its head office, or found a separate PT with its own BPR.
+- **Payroll as a job.** Payroll & BPJS administration is a job from the first day. A team can handle it, or you outsource it to a payroll bureau, your own outsourcing firm, or a BPR or bank in your group. A group bank earns the fee and keeps the wages as deposits for a while; a BPR only reaches workers in the provinces where it has offices.
+- **Converting to a Bank Umum.** A BPR with a year of results, in a Usaha Menengah or bigger with enough core capital (Rp 80 M before 2011, Rp 100 M to 2020, then Rp 1 T, 2 T and 3 T under POJK 12/2020), can convert into a commercial bank. Its branches become bank branches, and the bank can open branches anywhere. Dividends stop while capital is below the minimum.
+
 ## The stock exchange
 
 - **IPO desk.** A regular PT with twelve months of accounts, Rp 5 M of net assets, a profit, two directors and two commissioners can file for an IPO. You pick the ticker, the share of the company to sell and the valuation; about three months later the market mood decides whether the book fills, how the first day goes, or whether the offer is called off.
@@ -72,6 +78,7 @@ Plain scripts that share one global scope, loaded in this order by `index.html`:
 | `js/exchange.js` | IPO, listed companies, public offerings, stock market screen |
 | `js/family.js` | Family tree, relatives as candidates, Family tab |
 | `js/offshore.js` | Offshore companies, tax treaties, CFC rules, tax amnesty |
+| `js/banking.js` | BPR branches, conversion to a commercial bank, payroll banking |
 | `js/boot.js` | Start-up |
 
 Saves live in each player's browser (localStorage). Market and macro data are approximate reconstructions for play: stock prices are anchored on approximate year-end closes with simulated moves in between, and IPO offer prices and first-day moves are approximate too.
