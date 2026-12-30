@@ -330,7 +330,7 @@ function deptSection(c){
 // job: [group business type that can deliver it (or null), what an outside vendor is called]
 const OUTSRC={
   acct:[null,'accounting services firm'], tax:[null,'tax consultant'], payroll:[['alihdaya','bpr','bank'],'payroll bureau'], recruit:['alihdaya','recruitment agency'],
-  logi:['alihdaya','3PL logistics provider'], it:['konsultan_ti','IT vendor'], ga:['alihdaya','facility management firm'], legal:[null,'law firm'], audit:[null,'public accounting firm (KAP)'],
+  logi:[['logistik','alihdaya'],'3PL logistics provider'], it:['konsultan_ti','IT vendor'], ga:['alihdaya','facility management firm'], legal:[null,'law firm'], audit:[null,'public accounting firm (KAP)'],
 };
 const VCAP=[2,6,20];
 const VT=[{k:'Budget',m:0.8,q:[0.42,0.55]},{k:'Standard',m:1.1,q:[0.6,0.72]},{k:'Premium',m:1.6,q:[0.78,0.9]}];
@@ -358,13 +358,22 @@ function vendorCovers(v,j){ return !!vendorKind(j,v); }
 function ownVendorQ(v,kind,j){ const us=kindUnits(v,kind); if(!us.length) return 0; const lv=Math.max(...us.map(u=>u.lv)), tq=kind==='alihdaya'&&j&&j!=='ga'?Math.max(jobQ(v,j),j==='logi'?jobQ(v,'bz_logi'):0):Math.max(0.5,jobQ(v,'bz_'+SEC_OF[kind]));
   return clamp((kind==='bpr'?0.62+0.1*lv:kind==='bank'?0.7+0.1*lv:0.48+0.12*lv)*(0.8+0.35*mgmt(v)/100)*(0.7+0.5*tq)*Math.min(1.05,Math.max(...us.map(u=>staffF(u)))),0,0.95); }
 // Quality for client c: a BPR only reaches workers in the provinces where it has offices.
-function grpQ(c,v,j){ const kind=vendorKind(j,v); if(!kind) return 0; return ownVendorQ(v,kind,j)*(kind==='bpr'?0.6+0.4*bprReach(v,c):1); }
-function groupVendors(c,j){ if(!vKinds(j).length) return []; return S.C.filter(v=>v!==c&&vendorCovers(v,j)).map(v=>{ const kind=vendorKind(j,v); return {v:v.id,name:coName(v),kind,q:grpQ(c,v,j),m:1,cap:vendorCap(v,kind),used:vendorUsed(v,kind)}; }); }
+// Hands-on work (staff, trucks, facilities, IT on site) needs an office of the vendor within NEAR_KM of the client's workers.
+// Banks pay by transfer, so they are exempt; a BPR keeps its province rule.
+const NEAR_KM=50, REMOTE_KINDS=['bpr','bank'];
+function nearReach(v,kind,c){ const regs=kindUnits(v,kind).map(u=>u.reg); if(!regs.length) return 0; const near=r=>regs.some(x=>km(x,r)<=NEAR_KM); let inN=0, all=0;
+  for(const u of c.units){ all+=u.w; if(near(u.reg)) inN+=u.w; }
+  const hq=(c.depts||[]).reduce((n,d)=>n+d.staff+(d.head?1:0),0)+1; all+=hq; if(near(c.reg)) inN+=hq;
+  return inN/all; }
+function reachOf(v,kind,c){ return kind==='bpr'?0.6+0.4*bprReach(v,c):REMOTE_KINDS.includes(kind)?1:nearReach(v,kind,c); }
+function grpQ(c,v,j){ const kind=vendorKind(j,v); if(!kind) return 0; return ownVendorQ(v,kind,j)*reachOf(v,kind,c); }
+function groupVendors(c,j){ if(!vKinds(j).length) return []; return S.C.filter(v=>v!==c&&vendorCovers(v,j)).map(v=>{ const kind=vendorKind(j,v); return {v:v.id,name:coName(v),kind,q:grpQ(c,v,j),m:1,cap:vendorCap(v,kind),used:vendorUsed(v,kind),far:!REMOTE_KINDS.includes(kind)&&kind!=='bpr'&&nearReach(v,kind,c)===0,reach:REMOTE_KINDS.includes(kind)||kind==='bpr'?null:nearReach(v,kind,c)}; }); }
 function outQ(c,j){ const o=(c.outs||{})[j]; if(!o) return 0; if(o.v==='X') return o.q; const v=acct(o.v); return v&&vendorCovers(v,j)?grpQ(c,v,j):0; }
 function outsource(c,j,o){
   if(!OUTSRC[j]) return `${JOBS[j].n} cannot be outsourced. Set up a team for it.`;
   if(JOBS[j].lv>(c.level||0)) return `${coName(c)} does not need ${JOBS[j].n.toLowerCase()} yet.`;
   if(o.v!=='X'){ const v=acct(o.v); if(!v) return 'That company no longer exists.'; const kind=vendorKind(j,v); if(!kind) return `${coName(v)} cannot do this work.`;
+    if(reachOf(v,kind,c)===0) return `${coName(v)} has no ${BIZ[kind].n} office within ${NEAR_KM} km of any of ${coName(c)}'s sites, so it cannot send people or trucks there. Open one nearby first.`;
     if(vendorUsed(v,kind)>=vendorCap(v,kind)) return `${coName(v)} is already serving as many clients as its ${BIZ[kind].n} offices can handle (${vendorCap(v,kind)}). Expand an office or open another.`; }
   const fee=outFee(c,j,o); if(c.cash<fee) return `${coName(c)} needs at least one month's fee, ${rp(fee)}, in its account to sign the contract.`;
   const moved=moveJobs(c,[j],null);
@@ -376,7 +385,8 @@ function endOut(c,j){ const o=(c.outs||{})[j]; if(!o) return; delete c.outs[j]; 
 function billOuts(){
   for(const c of S.C){ for(const j of Object.keys(c.outs||{})){ const o=c.outs[j];
     if(JOBS[j].lv>(c.level||0)){ delete c.outs[j]; continue; }
-    if(o.v!=='X'){ const v=acct(o.v); if(!v||!vendorCovers(v,j)){ delete c.outs[j]; logm(`${coName(c)}: the outsourcing contract for ${JOBS[j].n.toLowerCase()} lapsed because ${o.name} ${v&&vKinds(j).some(k=>kindUnits(v,k).length)?'no longer has a team that does this work':'no longer runs a business that can do it'}.`,'bad'); continue; } }
+    if(o.v!=='X'){ const v=acct(o.v); if(!v||!vendorCovers(v,j)){ delete c.outs[j]; logm(`${coName(c)}: the outsourcing contract for ${JOBS[j].n.toLowerCase()} lapsed because ${o.name} ${v&&vKinds(j).some(k=>kindUnits(v,k).length)?'no longer has a team that does this work':'no longer runs a business that can do it'}.`,'bad'); continue; }
+      if(reachOf(v,vendorKind(j,v),c)===0){ delete c.outs[j]; logm(`${coName(c)}: the outsourcing contract for ${JOBS[j].n.toLowerCase()} lapsed because ${o.name} no longer has an office within ${NEAR_KM} km of any of its sites.`,'bad'); continue; } }
     const fee=outFee(c,j,o); o.last=fee; c.cash-=fee; book(c,'outs',fee);
     if(o.v!=='X'){ const v=acct(o.v), kind=vendorKind(j,v), u=kindUnits(v,kind).sort((a,b)=>b.lv-a.lv)[0], cost=Math.round(fee*(1-BIZ[kind].margin));
       v.cash+=fee-cost; book(v,'rev',fee); book(v,'cogs',cost); u.mrev=(u.mrev||0)+fee; const m=um(u); m.rev+=fee; m.cost+=cost; }
@@ -386,14 +396,15 @@ function outModal(cid,j){
   const c=acct(cid), ext=vendorOffers(c,j), grp=groupVendors(c,j), kinds=vKinds(j), d=deptOf(c,j);
   const kn=kinds.map(k=>BIZ[k].n).join(kinds.length>2?', ':' or ').replace(/, ([^,]*)$/,' or $1');
   const hasKind=v=>kinds.some(k=>kindUnits(v,k).length);
-  const row=(o,i,src)=>{ const fee=outFee(c,j,o), full=o.cap!=null&&o.used>=o.cap;
-    return `<div class="row" style="align-items:center"><span class="k"><b>${esc(o.name)}</b><div class="muted" style="font-size:.75rem">${src==='g'?`Group ${o.kind==='alihdaya'?'company':BIZ[o.kind].n.split(' (')[0]} · serving ${o.used} of ${o.cap} client jobs · fee becomes its revenue${j==='payroll'&&o.kind!=='alihdaya'?' · wages land in its accounts as deposits':''}${o.kind==='bpr'?` · reaches ${pc(bprReach(acct(o.v),c),0)} of the workers here`:''}`:`${o.tier} ${OUTSRC[j][1]}`}</div></span>
-      <span class="v" style="display:inline-flex;gap:10px;align-items:center"><span class="prog" style="width:70px"><i style="width:${Math.round(o.q*100)}%"></i></span>${Math.round(o.q*100)} · ${rp(fee)}/mo <button class="btn sm ${full?'':'pri'}" data-pick="${src}${i}" ${full?'disabled':''}>${full?'Full':'Hire'}</button></span></div>`; };
+  const row=(o,i,src)=>{ const fee=outFee(c,j,o), full=o.cap!=null&&o.used>=o.cap, far=!!o.far;
+    return `<div class="row" style="align-items:center"><span class="k"><b>${esc(o.name)}</b><div class="muted" style="font-size:.75rem">${src==='g'?`Group ${o.kind==='alihdaya'?'company':BIZ[o.kind].n.split(' (')[0]} · serving ${o.used} of ${o.cap} client jobs · fee becomes its revenue${j==='payroll'&&o.kind!=='alihdaya'?' · wages land in its accounts as deposits':''}${o.kind==='bpr'?` · reaches ${pc(bprReach(acct(o.v),c),0)} of the workers here`:''}${o.reach!=null?` · offices within ${NEAR_KM} km of ${pc(o.reach,0)} of the workers here`:''}`:`${o.tier} ${OUTSRC[j][1]}`}</div></span>
+      <span class="v" style="display:inline-flex;gap:10px;align-items:center"><span class="prog" style="width:70px"><i style="width:${Math.round(o.q*100)}%"></i></span>${Math.round(o.q*100)} · ${rp(fee)}/mo <button class="btn sm ${full||far?'':'pri'}" data-pick="${src}${i}" ${full||far?'disabled':''}>${far?'Too far':full?'Full':'Hire'}</button></span></div>`; };
   openModal(`Outsource ${JOBS[j].n.toLowerCase()} · ${coName(c)}`,`<div id="os-body" style="display:flex;flex-direction:column;gap:12px">
     <p class="note">An outside vendor does the job for a monthly fee that follows the company's size. There is no team head or staff to recruit, and you can end the contract at any time. Quality is what the vendor delivers; a team of your own built around one job is usually comparable at Standard quality.${d?` <b>${esc(d.name)}</b> handles this job today and will hand it over.`:''}</p>
     ${j==='payroll'?`<p class="note">A bank in your group can be the payroll bank: it pays the wages into staff accounts, earns the fee, and keeps the wage money as cheap deposits until it is spent. A BPR only has offices in its own province, so workers elsewhere are paid by transfer and quality drops. A commercial bank reaches everyone.</p>`:''}
     <div class="eyebrow">Outside vendors this month</div><div class="rows">${ext.map((o,i)=>row(o,i,'x')).join('')}</div>
-    ${kinds.length?`<div class="eyebrow">Your own group</div>${grp.length?`<div class="rows">${grp.map((o,i)=>row(o,i,'g')).join('')}</div>`:(S.C.some(v=>v!==c&&hasKind(v))?`<p class="note">Your ${esc(kn)} compan${S.C.filter(v=>v!==c&&hasKind(v)).length>1?'ies':'y'} can only sell work it has a team for. A basic outsourcing firm supplies general affairs and office staff; for ${esc(JOBS[j].n.toLowerCase())} it first needs its own team handling that job${j==='logi'?' (or a Logistics & transport business team)':''}.</p>`:`<p class="note">No company in your group runs a ${esc(kn)} yet. Open one in a subsidiary and it can take this job, earning the fee inside the group.</p>`)}`:`<p class="note">Accounting, tax, legal and audit work needs licensed specialist firms, so your outsourcing companies cannot take it.</p>`}
+    ${kinds.some(k=>!REMOTE_KINDS.includes(k)&&k!=='bpr')?`<p class="note">A group company can only serve sites within ${NEAR_KM} km of one of its ${esc(kinds.filter(k=>!REMOTE_KINDS.includes(k)&&k!=='bpr').map(k=>BIZ[k].n.split(' (')[0]).join(' or '))} offices. Workers further away go unserved, which lowers quality.${j==='logi'?' A Jasa Angkutan business can take this job outright; an outsourcing firm needs its own logistics team first.':''}</p>`:''}
+    ${kinds.length?`<div class="eyebrow">Your own group</div>${grp.length?`<div class="rows">${grp.map((o,i)=>row(o,i,'g')).join('')}</div>`:(S.C.some(v=>v!==c&&hasKind(v))?`<p class="note">Your ${esc(kn)} compan${S.C.filter(v=>v!==c&&hasKind(v)).length>1?'ies':'y'} can only sell work it has a team for. A basic outsourcing firm supplies general affairs and office staff; for ${esc(JOBS[j].n.toLowerCase())} it first needs its own team handling that job.</p>`:`<p class="note">No company in your group runs a ${esc(kn)} yet. Open one in a subsidiary and it can take this job, earning the fee inside the group.</p>`)}`:`<p class="note">Accounting, tax, legal and audit work needs licensed specialist firms, so your outsourcing companies cannot take it.</p>`}
     <div class="rows"><div class="row"><span class="k">Company account</span><span class="v">${rp(c.cash)}</span></div></div>
     <div class="btns"><button class="btn" data-act="close">Cancel</button></div></div>`,el=>{
       el.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.pick, o=(k[0]==='x'?ext:grp)[+k.slice(1)]; if(err(outsource(c,j,o))) return; closeModal(); render(); });
