@@ -82,13 +82,14 @@ function groupShare(t,reg){
 const satOf=sh=>sh<=0.3?1:Math.sqrt(0.3/sh);
 
 /* ---------- Supply capacity of a group company for a good, per month at wholesale value */
-function supCap(v,g){
-  const G=GOODS[g]; let s=0;
-  for(const u of v.units){ if(!G.src.includes(u.t)) continue;
-    if(BIZ[u.t].kind==='cycle'){ const a=u.hv||[]; s+=(a.length?a.reduce((x,y)=>x+y,0)/a.length:0)*1.25*(G.conv||1); }
-    else s+=(u.lmr||0)*(1-uExp(u))*(G.conv||1); }
-  return s;
-}
+// One unit's output of good g a month, at wholesale value: farms average their last twelve harvests, factories use last month's home sales.
+function unitCap(u,g){ const G=GOODS[g]; if(!G.src.includes(u.t)) return 0;
+  if(BIZ[u.t].kind==='cycle'){ const a=u.hv||[]; return (a.length?a.reduce((x,y)=>x+y,0)/a.length:0)*1.25*(G.conv||1); }
+  return (u.lmr||0)*(1-uExp(u))*(G.conv||1); }
+function supCap(v,g){ return v.units.reduce((s,u)=>s+unitCap(u,g),0); }
+// What a buyer does with the part of its needs the group supplier cannot cover.
+const REST_OPTS=[['pasar','Pasar induk'],['kontrak','Supply contract']];
+const contractFee=c=>0.03*(1-0.5*jobQ(c,'proc'));
 const suppliersOf=g=>GOODS[g].src.length?S.C.filter(v=>!isOff(v)&&v.units.some(u=>GOODS[g].src.includes(u.t))):[];
 function goodsOf(c){ const o={}; for(const u of c.units){ const r=RECIPE[u.t]; if(r) for(const g in r) o[g]=1; } return Object.keys(o); }
 
@@ -104,18 +105,21 @@ function chainMonth(){
   const cap={}; for(const key in dem){ const [vid,g]=key.split('|'), v=acct(vid); cap[key]=v&&!isOff(v)?supCap(v,g):0; }
   for(const c of S.C) c.chain={};
   for(const x of spend){
-    const c=x.c, s=(c.sup||{})[x.g]||'pasar', rt=pxRatio(x.g); let extra=0, matched=0;
-    if(s==='kontrak') extra=x.amt*0.03*(1-0.5*jobQ(c,'proc'));
-    else if(s==='pasar') extra=x.amt*(rt-1);
-    else { const key=s+'|'+x.g, d=dem[key], k=d>0?Math.min(1,cap[key]/d):0; matched=x.amt*k;
-      const farm=GOODS[x.g].px!=='flat', v=acct(s); extra=-matched*(farm?FARM_DISC:MFG_DISC)+(x.amt-matched)*(rt-1);
-      if(v&&matched>0){ const gain=matched*(farm?FARM_GAIN:MFG_GAIN), us=v.units.filter(u=>GOODS[x.g].src.includes(u.t)); v.cash+=gain; book(v,'rev',gain); for(const u of us) um(u).rev+=gain/us.length;
+    const c=x.c, s=(c.sup||{})[x.g]||'pasar', rest=(c.supRest||{})[x.g]||'pasar', rt=pxRatio(x.g); let extra=0, matched=0, restCost=0, d=0, cp=0;
+    const buy=(amt,how)=>amt*(how==='kontrak'?contractFee(c):rt-1);
+    if(s==='kontrak'||s==='pasar') extra=buy(x.amt,s);
+    else { const key=s+'|'+x.g; d=dem[key]; cp=cap[key]||0; const k=d>0?Math.min(1,cp/d):0; matched=x.amt*k;
+      // The group supplier covers what it can; the rest is bought outside, at the market or under contract.
+      const farm=GOODS[x.g].px!=='flat', v=acct(s); restCost=buy(x.amt-matched,rest); extra=-matched*(farm?FARM_DISC:MFG_DISC)+restCost;
+      if(v&&matched>0){ const gain=matched*(farm?FARM_GAIN:MFG_GAIN), us=v.units.filter(u=>GOODS[x.g].src.includes(u.t)), tot=us.reduce((a,u)=>a+unitCap(u,x.g),0);
+        v.cash+=gain; book(v,'rev',gain);
+        for(const u of us){ const w=tot>0?unitCap(u,x.g)/tot:1/us.length; um(u).rev+=gain*w; const gs=u.gs||(u.gs={}), o=gs[x.g]||(gs[x.g]={}); o[c.id]=(o[c.id]||0)+matched*w; }
         v.chainSold=v.chainSold||{}; v.chainSold[x.g]=(v.chainSold[x.g]||0)+matched; } }
     extra=Math.round(extra); if(extra){ c.cash-=extra; book(c,'cogs',extra); for(const [u,a] of x.units) um(u).cost+=extra*a/x.amt; }
-    c.chain[x.g]={spend:x.amt,sup:s,matched,extra,rt};
+    c.chain[x.g]={spend:x.amt,sup:s,matched,extra,rt,rest,restCost:Math.round(restCost),dem:d,cap:cp};
   }
   // 3. market shares for next month's sales, and reset the month's counters
-  for(const c of S.C) for(const u of c.units){ if(BIZ[u.t].kind==='retail'){ u.lmr=u.mrev||0; } if(BIZ[u.t].kind==='cycle'){ (u.hv||(u.hv=[])).push(u.hvm||0); if(u.hv.length>12) u.hv.shift(); u.hvm=0; } u.mcg=0; }
+  for(const c of S.C) for(const u of c.units){ if(BIZ[u.t].kind==='retail'){ u.lmr=u.mrev||0; } if(BIZ[u.t].kind==='cycle'){ (u.hv||(u.hv=[])).push(u.hvm||0); if(u.hv.length>12) u.hv.shift(); u.hvm=0; } u.mcg=0; u.lgs=u.gs||{}; u.gs={}; }
   for(const c of S.C) for(const u of c.units) if(MKT[u.t]){ u.share=groupShare(u.t,u.reg); u.sat=satOf(u.share); }
   for(const c of S.C){ c.chainSoldL=c.chainSold||{}; c.chainSold={}; }
 }
@@ -128,27 +132,52 @@ function supLabel(c,s){ if(s==='pasar') return 'Pasar induk'; if(s==='kontrak') 
 function chainPanel(c){
   const gs=goodsOf(c), sells=c.units.filter(u=>MKT[u.t]);
   const lastSpend=g=>(c.chain||{})[g];
-  const goodsRows=gs.map(g=>{ const G=GOODS[g], L=lastSpend(g), cur=(c.sup||{})[g]||'pasar', rt=pxRatio(g), sups=suppliersOf(g);
+  // How much of last month's need the group supplier covered, and where the rest came from.
+  const covCell=L=>{ const k=L.spend>0?L.matched/L.spend:0, rl=REST_OPTS.find(o=>o[0]===L.rest)[1].toLowerCase();
+    return `<span style="display:inline-flex;gap:8px;align-items:center"><span class="prog" style="width:70px"><i style="width:${Math.round(k*100)}%"></i></span><b>${pc(k,0)}</b> covered by the group</span>
+      <div class="muted" style="font-size:.72rem">${rp(L.matched)} from the group${k<0.999?` · ${rp(L.spend-L.matched)} from ${rl}`:''}</div>
+      ${k<0.999?`<div class="${k<0.5?'warn':'muted'}" style="font-size:.72rem">${L.cap>0?`Supplier makes about ${rp(L.cap)}/mo; group buyers asked ${rp(L.dem)}`:'Supplier had no output yet'}</div>`:''}`; };
+  const goodsRows=gs.map(g=>{ const G=GOODS[g], L=lastSpend(g), cur=(c.sup||{})[g]||'pasar', rest=(c.supRest||{})[g]||'pasar', grp=cur!=='pasar'&&cur!=='kontrak', Lg=L&&L.sup===cur, rt=pxRatio(g), sups=suppliersOf(g);
     const share=c.units.filter(u=>RECIPE[u.t]&&RECIPE[u.t][g]).map(u=>RECIPE[u.t][g]); const avgSh=share.reduce((a,b)=>a+b,0)/share.length;
     const opts=[['pasar','Pasar induk · market price'],['kontrak',`Supply contract · 12-month average +${(3*(1-0.5*jobQ(c,'proc'))).toFixed(1).replace('.',',')}%`],...sups.map(v=>[v.id,`${v===c?'This company':coName(v)} · own ${v.units.filter(u=>G.src.includes(u.t)).map(u=>BIZ[u.t].n).filter((x,i,a)=>a.indexOf(x)===i).join(', ')} · up to ${rp(supCap(v,g))}/mo`])];
     if(cur!=='pasar'&&cur!=='kontrak'&&!sups.some(v=>v.id===cur)) opts.push([cur,`${supLabel(c,cur)} · no longer produces it`]);
     return `<tr><td><b>${esc(G.n)}</b><div class="muted" style="font-size:.75rem">${pc(avgSh,0)} of purchases${G.src.length?'':' · no group company can make this'}</div></td>
       <td class="n">${L?rp(L.spend):'—'}</td>
       <td class="n"><span class="${rt>1.03?'down':rt<0.97?'up':''}">${G.px==='flat'?'steady':(rt>=1?'+':'')+pc(rt-1,1)}</span></td>
-      <td><select data-chg="sup" data-id="${c.id}" data-g="${g}" aria-label="Supplier for ${esc(G.n)}" style="min-width:230px;max-width:340px">${opts.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(l)}</option>`).join('')}</select></td>
-      <td class="n">${L?`<span class="${L.extra>0?'down':L.extra<0?'up':''}">${L.extra>0?'+':L.extra<0?'−':''}${rp(Math.abs(L.extra))}</span>${L.matched?`<div class="muted" style="font-size:.72rem">${rp(L.matched)} from the group</div>`:''}`:'—'}</td></tr>`; }).join('');
+      <td><select data-chg="sup" data-id="${c.id}" data-g="${g}" aria-label="Supplier for ${esc(G.n)}" style="width:100%;min-width:200px;max-width:300px">${opts.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(l)}</option>`).join('')}</select>
+        ${grp?`<div style="margin-top:6px">${Lg?covCell(L):`<span class="muted" style="font-size:.75rem">Group cover shows after the 1st · supplier makes about ${rp(supCap(acct(cur)||{units:[]},g))}/mo</span>`}</div>
+        <div style="margin-top:4px;font-size:.75rem" class="muted">Rest from <select data-chg="suprest" data-id="${c.id}" data-g="${g}" aria-label="Where to buy what the group cannot cover">${REST_OPTS.map(([k,l])=>`<option value="${k}" ${k===rest?'selected':''}>${l}</option>`).join('')}</select></div>`:''}</td>
+      <td class="n">${L?`<span class="${L.extra>0?'down':L.extra<0?'up':''}">${L.extra>0?'+':L.extra<0?'−':''}${rp(Math.abs(L.extra))}</span>`:'—'}</td></tr>`; }).join('');
   const sold=Object.entries(c.chainSoldL||{}).filter(([,v])=>v>0);
+  // What a unit sold to group companies last month, and to whom.
+  const goodsFrom=t=>Object.keys(GOODS).filter(g=>GOODS[g].src.includes(t));
+  const toGroup=u=>{ let s=0; const who={}; for(const g in u.lgs||{}) for(const id in u.lgs[g]){ s+=u.lgs[g][id]; who[id]=(who[id]||0)+u.lgs[g][id]; } return {s,who}; };
+  const toCell=u=>{ const gf=goodsFrom(u.t); if(!gf.length) return '<span class="muted">No group business buys this</span>'; const T=toGroup(u);
+    if(!T.s) return `<span class="muted">Nothing yet</span><div class="muted" style="font-size:.72rem">can supply ${esc(gf.map(g=>GOODS[g].n.toLowerCase()).join(', '))}</div>`;
+    return `<b>${rp(T.s)}</b><div class="muted" style="font-size:.72rem">${Object.entries(T.who).sort((a,b)=>b[1]-a[1]).map(([id,v])=>`${esc(acct(id)?coName(acct(id)):'—')} ${rp(v)}`).join(' · ')}</div>`; };
+  const ups=c.units.filter(u=>BIZ[u.t].kind==='cycle');
+  const upRows=ups.map(u=>{ const b=BIZ[u.t], a=u.hv||[], out=(a.length?a.reduce((x,y)=>x+y,0)/a.length:0)*1.25, T=toGroup(u), k=out>0?Math.min(1,T.s/out):0;
+    return `<tr><td><b>${esc(b.n)}</b><div class="muted" style="font-size:.75rem">${esc(REG[u.reg].n)} · ${esc(b.lv[u.lv].l)}</div></td>
+      <td class="n">${a.length?rp(out):'<span class="muted">No harvest yet</span>'}</td>
+      <td>${toCell(u)}${T.s&&out?`<div style="margin-top:3px;display:inline-flex;gap:8px;align-items:center"><span class="prog" style="width:70px"><i style="width:${Math.round(k*100)}%"></i></span>${pc(k,0)} of output</div>`:''}</td>
+      <td>${pc(1-k,0)} <span class="muted">to traders at market price</span></td></tr>`; }).join('');
   const sellRows=sells.map(u=>{ const b=BIZ[u.t], mx=EXPMAX[u.t]||0, e=uExp(u), sh=u.share||0, ms=marketSize(u.t,u.reg,S.h);
     return `<tr><td><b>${esc(b.n)}</b><div class="muted" style="font-size:.75rem">${esc(REG[u.reg].n)} · ${esc(b.lv[u.lv].l)}</div></td>
       <td>${esc(mktName(u.t,u.reg))}<div class="muted" style="font-size:.75rem">about ${rp(ms)} a month</div></td>
       <td class="n"><span style="display:inline-flex;gap:8px;align-items:center"><span class="prog" style="width:70px"><i style="width:${Math.min(100,Math.round(sh*100/0.6))}%"></i></span>${sh<0.001?'<0,1%':pc(sh,1)}</span>${sh>0.3?`<div class="warn" style="font-size:.72rem">Crowded: sales ×${(u.sat||1).toFixed(2).replace('.',',')}</div>`:''}</td>
+      <td>${goodsFrom(u.t).length?toCell(u):'<span class="muted">—</span>'}</td>
       <td>${mx?((c.level||0)<1?'<span class="muted">From Usaha Kecil</span>':`<select data-chg="uexp" data-id="${c.id}" data-u="${u.id}" aria-label="Export share">${[0,0.25,0.5,0.75,1].filter(x=>x<=mx+1e-9).map(x=>`<option value="${x}" ${Math.abs(x-e)<0.01?'selected':''}>${pc(x,0)} exported</option>`).join('')}${[0,0.25,0.5,0.75,1].some(x=>Math.abs(x-e)<0.01)?'':`<option selected value="${e}">${pc(e,0)} exported</option>`}</select>`):'<span class="muted">Home market only</span>'}</td></tr>`; }).join('');
   const k=dOf(S.h), y5=hOf(2005,0,3,0), exRow=sells.some(u=>EXPMAX[u.t])?`<p class="note">Export price now ${pc(usd(S.h)/usd(y5)*Math.pow(1.07,yfrac(S.h)-2005)/sidx(S.h),0)} of the home price level, world demand ×${worldF(S.h).toFixed(2).replace('.',',')}, shipping and paperwork ${pc(expCost(c),1)} of export sales${jobQ(c,'logi')?'':' (a logistics team cuts this)'}. A weak rupiah makes exporting pay; exports never crowd the home market.</p>`:'';
-  return `<section class="panel"><div class="panel-h"><div><h3>Suppliers</h3><div class="note">Each good the company buys, last month's spend, the market price against its 12-month average, and who supplies it. Buying from your own farm skips the middlemen: you pay 8% under wholesale and the farm earns 12% more. Factories in the group sell to you at 5% off and earn 5% more.</div></div></div>
-    <div class="panel-b">${gs.length?`<div class="tbl-wrap"><table><thead><tr><th>Good</th><th class="n">Spent last month</th><th class="n">Price vs year</th><th>Supplier</th><th class="n">Effect last month</th></tr></thead><tbody>${goodsRows}</tbody></table></div>`:'<p class="note">None of this company\'s businesses buy goods that can be sourced. Shops, restaurants and factories do.</p>'}
+  return `<section class="panel"><div class="panel-h"><div><h3>Suppliers</h3><div class="note">Each good the company buys, what it spent last month, the market price against its 12-month average, and who supplies it; the last column is what the choice added to or saved on costs last month. A group supplier only covers what it produces; the rest is bought outside, at the market or under contract. Buying from your own farm skips the middlemen: you pay 8% under wholesale and the farm earns 12% more. Factories in the group sell to you at 5% off and earn 5% more.</div></div></div>
+    <div class="panel-b">${gs.length?`<div class="tbl-wrap"><table><thead><tr><th>Good</th><th class="n">Spent</th><th class="n">Price vs year</th><th>Supplier and group cover</th><th class="n">Cost effect</th></tr></thead><tbody>${goodsRows}</tbody></table></div>`:'<p class="note">None of this company\'s businesses buy goods that can be sourced. Shops, restaurants and factories do.</p>'}
     ${sold.length?`<p class="note">Sold to group companies last month: ${sold.map(([g,v])=>`${esc(GOODS[g].n.toLowerCase())} ${rp(v)}`).join(', ')}.</p>`:''}</div></section>
-  <section class="panel"><div class="panel-h"><div><h3>Markets</h3><div class="note">Shops and food sell to their regency, factories to their province. Share is your whole group's home sales in that market last month. Past 30% of a market, extra sales come harder.</div></div></div>
-    <div class="panel-b">${sells.length?`<div class="tbl-wrap"><table><thead><tr><th>Business</th><th>Market</th><th class="n">Group share</th><th>Exports</th></tr></thead><tbody>${sellRows}</tbody></table></div>${exRow}`:'<p class="note">No shops, restaurants or factories in this company.</p>'}</div></section>`;
+  <section class="panel"><div class="panel-h"><div><h3>Markets</h3><div class="note">Shops and food sell to their regency, factories to their province, farms and mines to your own businesses first and traders after. Share is your whole group's home sales in that market last month. Past 30% of a market, extra sales come harder.</div></div></div>
+    <div class="panel-b">${sells.length?`<div class="tbl-wrap"><table><thead><tr><th>Business</th><th>Market</th><th class="n">Group share</th><th>To group last month</th><th>Exports</th></tr></thead><tbody>${sellRows}</tbody></table></div>${exRow}`:''}
+    ${ups.length?`<div class="eyebrow" style="margin-top:${sells.length?14:0}px">Farms, fisheries and mines</div><div class="tbl-wrap"><table><thead><tr><th>Business</th><th class="n">Output a month</th><th>To group last month</th><th>Rest of output</th></tr></thead><tbody>${upRows}</tbody></table></div>
+      <p class="note">Output is the average of the last twelve harvests at wholesale value. What your own businesses buy is sold to them at 12% over farm-gate; the rest goes to traders at the market price.</p>`:''}
+    ${!sells.length&&!ups.length?'<p class="note">No shops, restaurants, factories or farms in this company.</p>':''}</div></section>`;
 }
 CHG.sup=(d,el)=>{ const c=acct(d.id); (c.sup||(c.sup={}))[d.g]=el.value; logm(`${coName(c)} now buys ${GOODS[d.g].n.toLowerCase()} from ${supLabel(c,el.value)}.`); S.dirty=true; render(); };
 CHG.uexp=(d,el)=>{ const c=acct(d.id), u=c.units.find(x=>x.id===d.u); u.exp=clamp(+el.value,0,EXPMAX[u.t]||0); logm(`${coName(c)} · ${BIZ[u.t].n} in ${REG[u.reg].n} now exports ${pc(u.exp,0)} of its output.`); S.dirty=true; render(); };
+
+CHG.suprest=(d,el)=>{ const c=acct(d.id); (c.supRest||(c.supRest={}))[d.g]=el.value; logm(`${coName(c)} now buys the ${GOODS[d.g].n.toLowerCase()} its group supplier cannot cover from ${REST_OPTS.find(o=>o[0]===el.value)[1].toLowerCase()}.`); S.dirty=true; render(); };
